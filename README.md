@@ -144,6 +144,28 @@ $ npm test        # Node.js 版・web 版のテストと、型の解決 (nodenex
 - 公開前に、`bindings/ts/package.json` と Cargo ワークスペース (`Cargo.toml`) のバージョンを揃えて上げる
   (`npm run check:version` が確かめる。タグとも一致しないと公開しない)
 
+手順 (例: 0.2.2 を公開する):
+
+1. 変更の PR をマージする。spec を変える場合は、先に drawnw/spec の PR をマージし、`spec` サブモジュールの参照を進める
+2. バージョンを上げる PR をマージする (1 の PR に含めてもよい)
+   ```console
+   $ sed -i '' 's/^version = "0.2.1"/version = "0.2.2"/' Cargo.toml   # [workspace.package]
+   $ # crates/*/Cargo.toml の crate 間の依存 (version = "0.2.1", path = ...) も 0.2.2 にする
+   $ cargo build                                                    # Cargo.lock を更新
+   $ cd bindings/ts && npm version 0.2.2 --no-git-tag-version       # package.json / package-lock.json
+   $ npm run check:version
+   ```
+3. マージ後の main でタグを push する。バージョンを上げる前のコミットに付けると、タグとバージョンが一致せず公開されない
+   ```console
+   $ git checkout main && git pull
+   $ git tag v0.2.2
+   $ git push origin v0.2.2
+   ```
+4. あとは `release.yml` が、ビルド・テスト → `npm publish` → GitHub Release の作成 (tarball の添付とリリースノートの自動生成) まで行う
+
+GitHub の画面から Release を作らない。画面で Release を作るとタグも同時に作られてワークフローが動くが、
+最後の `gh release create` が「同じタグの Release がすでにある」で失敗する (npm への公開は済んでいる)。
+
 ## WASI
 
 ```console
