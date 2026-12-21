@@ -11,7 +11,7 @@ use crate::diag::{rule, Diagnostic};
 use crate::i18n::Msg;
 
 /// The drawnw JSON Schema (YAML notation), from the `drawnw/spec` submodule.
-pub const SCHEMA_YAML: &str = include_str!("../../../spec/schema/drawnw.schema.yaml");
+pub const SCHEMA_YAML: &str = include_str!("../../../spec/drawnw/drawnw.schema.yaml");
 
 /// The schema as a JSON value.
 pub fn schema_json() -> &'static Value {

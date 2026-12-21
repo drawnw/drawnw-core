@@ -5,7 +5,7 @@ drawnw を扱うツールや各言語の SDK は、ここの実装をバイン�
 
 現在提供しているもの:
 
-- **drawnw-check**: drawnw ファイルが仕様を満たしているかを、スキーマ (`schema/drawnw.schema.yaml`) による検証と、
+- **drawnw-check**: drawnw ファイルが仕様を満たしているかを、スキーマ (`drawnw/drawnw.schema.yaml`) による検証と、
   `docs/spec.md` の制約による整合性チェックで検査する。
   Windows / macOS / Linux のネイティブ CLI、WASI、ブラウザ / Node.js (wasm-bindgen) で動く
 
@@ -162,7 +162,7 @@ $ wasmtime run --dir . target/wasm32-wasip1/wasm-release/drawnw-check.wasm netwo
 | `crates/drawnw-wasm` | wasm-bindgen のバインディング |
 
 スキーマは [drawnw/spec](https://github.com/drawnw/spec) を git submodule としてリポジトリ直下の `spec/` に置き、
-`spec/schema/drawnw.schema.yaml` を `drawnw-check` のビルド時に埋め込んでいる。使うコミットは submodule の参照で固定する。
+`spec/drawnw/drawnw.schema.yaml` を `drawnw-check` のビルド時に埋め込んでいる。使うコミットは submodule の参照で固定する。
 
 ## 開発
 
