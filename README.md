@@ -140,6 +140,7 @@ $ npm test        # Node.js 版・web 版のテストと、型の解決 (nodenex
 
 `v0.1.0` のようなタグを push すると、`.github/workflows/release.yml` がビルド・テストして npm に公開し、
 同じ tarball を GitHub Release に添付する。npm の Trusted Publishing を使うので、npm のトークンは GitHub に置かない。
+タグは GitHub の画面 (Release の作成) からでも、`git push` からでも作れる。
 
 - 公開前に、`bindings/ts/package.json` と Cargo ワークスペース (`Cargo.toml`) のバージョンを揃えて上げる
   (`npm run check:version` が確かめる。タグとも一致しないと公開しない)
@@ -155,16 +156,21 @@ $ npm test        # Node.js 版・web 版のテストと、型の解決 (nodenex
    $ cd bindings/ts && npm version 0.2.2 --no-git-tag-version       # package.json / package-lock.json
    $ npm run check:version
    ```
-3. マージ後の main でタグを push する。バージョンを上げる前のコミットに付けると、タグとバージョンが一致せず公開されない
-   ```console
-   $ git checkout main && git pull
-   $ git tag v0.2.2
-   $ git push origin v0.2.2
-   ```
-4. あとは `release.yml` が、ビルド・テスト → `npm publish` → GitHub Release の作成 (tarball の添付とリリースノートの自動生成) まで行う
+3. マージ後の main にタグを付ける。バージョンを上げる前のコミットに付けると、タグとバージョンが一致せず公開されない。
+   次のどちらかで行う
+   - GitHub の画面: Releases → 「Draft a new release」で、タグに `v0.2.2` (新規作成)、Target に `main` を選び、
+     「Generate release notes」でリリースノートを作って Publish する
+   - コマンド:
+     ```console
+     $ git checkout main && git pull
+     $ git tag v0.2.2
+     $ git push origin v0.2.2
+     ```
+4. あとは `release.yml` が、ビルド・テスト → `npm publish` → tarball の GitHub Release への添付まで行う。
+   Release がまだなければ (コマンドでタグを push した場合)、リリースノートを自動生成して Release も作る
 
-GitHub の画面から Release を作らない。画面で Release を作るとタグも同時に作られてワークフローが動くが、
-最後の `gh release create` が「同じタグの Release がすでにある」で失敗する (npm への公開は済んでいる)。
+画面から作る場合、Release はワークフローより先に公開される。ワークフローが途中 (バージョンの確認・ビルド・テスト) で
+失敗すると、npm に公開されていない Release とタグが残るので、Release とタグを削除して直してから作り直す。
 
 ## WASI
 
