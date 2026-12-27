@@ -222,6 +222,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "drawnw-edit"
+version = "0.3.0"
+dependencies = [
+ "drawnw-syntax",
+ "saphyr-parser",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "drawnw-syntax"
 version = "0.3.0"
 dependencies = [
