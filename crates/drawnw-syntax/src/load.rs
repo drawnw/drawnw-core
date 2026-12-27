@@ -2,10 +2,8 @@
 //!
 //! Builds a `serde_json::Value` (for JSON Schema validation) together with a map
 //! from JSON Pointer to source span. Scalars are resolved with the YAML 1.2 core schema.
-//! Unlike most YAML loaders, duplicate keys, multiple documents and anchors or
-//! aliases on mapping keys are rejected.
-//! Alias expansion is capped so that nested aliases ("billion laughs") cannot
-//! exhaust memory or CPU.
+//! Unlike most YAML loaders, duplicate keys, multiple documents, anchors and aliases
+//! are rejected (drawnw files do not use anchors or aliases: spec ADR-0006).
 
 use std::borrow::Cow;
 use std::collections::HashMap;
@@ -15,9 +13,6 @@ use serde_json::{Map, Number, Value};
 
 use crate::error::{SyntaxError, SyntaxErrorKind as K};
 use crate::span::{Pos, Span};
-
-/// Upper bound on the total number of nodes produced by expanding aliases.
-pub const MAX_ALIAS_NODES: usize = 100_000;
 
 /// JSON Pointer → source span.
 #[derive(Debug, Default)]
@@ -106,8 +101,6 @@ pub fn load(src: &str) -> Result<Loaded, Vec<SyntaxError>> {
 pub(crate) fn load_with_scalars(src: &str) -> Result<(Loaded, Vec<ScalarRange>), Vec<SyntaxError>> {
     let mut b = Builder {
         parser: Parser::new_from_str(src),
-        anchors: HashMap::new(),
-        alias_nodes: 0,
         spans: SpanMap::default(),
         scalars: Vec::new(),
         errors: Vec::new(),
@@ -141,10 +134,6 @@ pub(crate) struct ScalarRange {
 
 struct Builder<'a> {
     parser: Parser<'a, StrInput<'a>>,
-    /// Anchor ID → (value, number of nodes in it).
-    anchors: HashMap<usize, (Value, usize)>,
-    /// Nodes produced by alias expansion so far, capped at [`MAX_ALIAS_NODES`].
-    alias_nodes: usize,
     spans: SpanMap,
     /// Every scalar event seen, keys and discarded nodes included.
     scalars: Vec<ScalarRange>,
@@ -237,7 +226,7 @@ impl<'a> Builder<'a> {
                         Event::MappingEnd => break kspan,
                         Event::Scalar(text, style, anchor, tag) => {
                             if anchor != 0 {
-                                self.errors.push(err_at(kspan, &ptr, K::KeyAnchor));
+                                self.errors.push(err_at(kspan, &ptr, K::Anchor));
                             }
                             // The key name is the text as written; a tag is only checked.
                             if tag.is_some() {
@@ -248,7 +237,7 @@ impl<'a> Builder<'a> {
                             Some(text.into_owned())
                         }
                         Event::Alias(_) => {
-                            self.errors.push(err_at(kspan, &ptr, K::KeyAnchor));
+                            self.errors.push(err_at(kspan, &ptr, K::Anchor));
                             None
                         }
                         other => {
@@ -283,25 +272,10 @@ impl<'a> Builder<'a> {
                 };
                 (Value::Object(map), anchor, YSpan::new(span.start, end.end))
             }
-            Event::Alias(id) => match self.anchors.get(&id) {
-                Some((v, nodes)) => {
-                    self.alias_nodes += nodes;
-                    if self.alias_nodes > MAX_ALIAS_NODES {
-                        return Err(Box::new(err_at(
-                            span,
-                            &ptr,
-                            K::AliasLimit {
-                                limit: MAX_ALIAS_NODES,
-                            },
-                        )));
-                    }
-                    (v.clone(), 0, span)
-                }
-                None => {
-                    self.errors.push(err_at(span, &ptr, K::UnknownAlias));
-                    (Value::Null, 0, span)
-                }
-            },
+            Event::Alias(_) => {
+                self.errors.push(err_at(span, &ptr, K::Anchor));
+                (Value::Null, 0, span)
+            }
             other => {
                 return Err(Box::new(err_at(
                     span,
@@ -313,8 +287,8 @@ impl<'a> Builder<'a> {
             }
         };
         if anchor != 0 {
-            self.anchors
-                .insert(anchor, (value.clone(), count_nodes(&value)));
+            // The anchor's own span: where the node starts (`&name` is written there).
+            self.errors.push(err_at(span, &ptr, K::Anchor));
         }
         self.spans.values.insert(ptr, conv_span(full_span));
         Ok(value)
@@ -332,15 +306,6 @@ impl<'a> Builder<'a> {
                 ));
             }
         }
-    }
-}
-
-/// Number of nodes (scalars and collections) in `v`.
-fn count_nodes(v: &Value) -> usize {
-    1 + match v {
-        Value::Array(a) => a.iter().map(count_nodes).sum(),
-        Value::Object(m) => m.values().map(count_nodes).sum(),
-        _ => 0,
     }
 }
 
@@ -523,18 +488,38 @@ mod tests {
         assert_eq!(errs[0].kind, K::MultipleDocuments);
     }
 
+    fn anchor_errors(src: &str) -> Vec<SyntaxError> {
+        let errs = load(src).err().expect("anchors and aliases are rejected");
+        assert!(errs.iter().all(|e| e.kind == K::Anchor), "{errs:?}");
+        errs
+    }
+
     #[test]
-    fn aliases_are_expanded() {
-        let l = load("a: &x [1, 2]\nb: *x\n").unwrap();
-        assert_eq!(l.value, json!({"a": [1, 2], "b": [1, 2]}));
+    fn anchors_and_aliases_on_values_are_rejected() {
+        // An anchor and an alias: both reported.
+        let errs = anchor_errors("a: &x [1, 2]\nb: *x\n");
+        assert_eq!(errs.len(), 2);
+        assert_eq!(errs[0].pointer, "/a");
+        assert_eq!(errs[0].span.unwrap().start.line, 1);
+        assert_eq!(errs[1].pointer, "/b");
+        assert_eq!(errs[1].span.unwrap().start.line, 2);
+        // On a scalar and on a mapping.
+        assert_eq!(anchor_errors("a: &x 1\n").len(), 1);
+        assert_eq!(anchor_errors("a: &x {b: 1}\n").len(), 1);
+    }
+
+    #[test]
+    fn anchors_without_aliases_are_rejected() {
+        let errs = anchor_errors("devices:\n  - &d { id: x }\n");
+        assert_eq!(errs.len(), 1);
+        assert_eq!(errs[0].pointer, "/devices/0");
     }
 
     #[test]
     fn anchors_and_aliases_on_keys_are_rejected() {
-        let errs = load("a: {&k id: 1}\n").err().unwrap();
-        assert_eq!(errs[0].kind, K::KeyAnchor);
-        let errs = load("a: &k x\nb: {*k : 2}\n").err().unwrap();
-        assert_eq!(errs[0].kind, K::KeyAnchor);
+        assert_eq!(anchor_errors("a: {&k id: 1}\n").len(), 1);
+        // The anchor on the value of `a` and the alias used as a key.
+        assert_eq!(anchor_errors("a: &k x\nb: {*k : 2}\n").len(), 2);
     }
 
     #[test]
@@ -547,19 +532,13 @@ mod tests {
     }
 
     #[test]
-    fn alias_expansion_is_capped() {
-        // Each level doubles the size: 2^20 nodes once fully expanded.
+    fn nested_aliases_are_not_expanded() {
+        // "Billion laughs": nothing is expanded, so this is just a list of errors.
         let mut src = String::from("a0: &a0 [x, x]\n");
         for i in 1..=20 {
             src += &format!("a{i}: &a{i} [*a{p}, *a{p}]\n", p = i - 1);
         }
-        let errs = load(&src).err().unwrap();
-        assert_eq!(
-            errs.last().unwrap().kind,
-            K::AliasLimit {
-                limit: MAX_ALIAS_NODES
-            }
-        );
+        assert_eq!(anchor_errors(&src).len(), 21 + 40);
     }
 
     #[test]

@@ -1,7 +1,7 @@
 # expect: W-3, W-3, W-3
 # W-3 (チェッカー独自の警告): IF の ipv6 に IPv6 リンクローカルアドレス (fe80::/10) を書かない
 # reference.md に「自動で付くリンクローカルアドレスは書かない」とあるが、スキーマでは検査されない
-drawnw: "0.2.1"
+drawnw: "0.3.0"
 network: { id: test }
 areas:
   - { id: hq, name: HQ }

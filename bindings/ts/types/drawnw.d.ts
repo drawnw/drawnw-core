@@ -44,9 +44,9 @@ export interface DrawnwDocument {
   clouds?: Cloud[];
   devices?: Device[];
   /**
-   * drawnw スキーマバージョン
+   * drawnw スキーマバージョン。同じ 0.3 の版 (0.3.0, 0.3.1, …) をすべて受け付ける (README の「版」)
    */
-  drawnw: "0.2.1";
+  drawnw: string;
   links?: Link[];
   network: NetworkMeta;
   segments?: Segment[];

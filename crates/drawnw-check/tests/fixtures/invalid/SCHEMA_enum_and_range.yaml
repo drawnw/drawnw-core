@@ -1,6 +1,6 @@
 # expect: SCHEMA, SCHEMA, SCHEMA
 # スキーマ: 列挙値にない値と、範囲外の数値を報告する
-drawnw: "0.2.1"
+drawnw: "0.3.0"
 network: { id: test }
 areas:
   - { id: hq, name: HQ }

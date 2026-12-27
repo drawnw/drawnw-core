@@ -23,6 +23,22 @@ pub fn schema_json() -> &'static Value {
     })
 }
 
+/// The version line the schema accepts (`"0.3"`), from the pattern of `drawnw`
+/// (`^0\.3\.(0|[1-9][0-9]*)$`: every `0.3.x`, README of the spec).
+pub fn version_line() -> &'static str {
+    static LINE: OnceLock<String> = OnceLock::new();
+    LINE.get_or_init(|| {
+        let pattern = schema_json()["properties"]["drawnw"]["pattern"]
+            .as_str()
+            .expect("the schema gives the version as a pattern");
+        let line = pattern
+            .strip_prefix('^')
+            .and_then(|p| p.split_once("\\.(").map(|(line, _)| line))
+            .expect("the version pattern is ^XX\\.YY\\.(…)$");
+        line.replace("\\.", ".")
+    })
+}
+
 fn validator() -> &'static Validator {
     static VALIDATOR: OnceLock<Validator> = OnceLock::new();
     VALIDATOR.get_or_init(|| {
@@ -85,7 +101,15 @@ pub fn validate(value: &Value, spans: &SpanMap, out: &mut Vec<Diagnostic>) {
                     TypeKind::Multiple(set) => set.iter().map(|t| t.to_string()).collect(),
                 };
                 let actual = value.pointer(&ptr).map_or("null", json_type_of);
-                push(ptr, Msg::WrongType { expected, actual }, false);
+                let msg = if ptr == "/drawnw" && matches!(actual, "integer" | "number") {
+                    // `drawnw: 0.3` without quotes is read as a number.
+                    Msg::VersionNotString {
+                        expected: format!("\"{}.0\"", version_line()),
+                    }
+                } else {
+                    Msg::WrongType { expected, actual }
+                };
+                push(ptr, msg, false);
             }
             ValidationErrorKind::Enum { options } => {
                 let options = match options.as_ref() {
@@ -97,16 +121,20 @@ pub fn validate(value: &Value, spans: &SpanMap, out: &mut Vec<Diagnostic>) {
                 };
                 push(ptr, Msg::NotInEnum { options }, false);
             }
-            ValidationErrorKind::Constant { expected_value } => {
-                let expected = expected_value.to_string();
-                let actual_is_number = value.pointer(&ptr).is_some_and(Value::is_number);
-                let msg = if ptr == "/drawnw" && actual_is_number {
-                    Msg::VersionNotString { expected }
-                } else {
-                    Msg::NotConst { expected }
-                };
-                push(ptr, msg, false);
-            }
+            ValidationErrorKind::Constant { expected_value } => push(
+                ptr,
+                Msg::NotConst {
+                    expected: expected_value.to_string(),
+                },
+                false,
+            ),
+            ValidationErrorKind::Pattern { .. } if ptr == "/drawnw" => push(
+                ptr,
+                Msg::UnsupportedVersion {
+                    line: version_line().to_string(),
+                },
+                false,
+            ),
             ValidationErrorKind::MinItems { limit } => {
                 push(ptr, Msg::TooFewItems { limit: *limit }, false)
             }
@@ -143,12 +171,4 @@ pub fn validate(value: &Value, spans: &SpanMap, out: &mut Vec<Diagnostic>) {
             ),
         }
     }
-
-    // `drawnw: 0.1` fails both `type: string` and `const`; the hint alone says it all.
-    let hinted: Vec<String> = out
-        .iter()
-        .filter(|d| matches!(d.msg, Msg::VersionNotString { .. }))
-        .map(|d| d.pointer.clone())
-        .collect();
-    out.retain(|d| !(matches!(d.msg, Msg::WrongType { .. }) && hinted.contains(&d.pointer)));
 }

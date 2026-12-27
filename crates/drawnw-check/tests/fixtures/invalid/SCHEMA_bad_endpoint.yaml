@@ -1,6 +1,6 @@
 # expect: SCHEMA
 # スキーマ: 端点は { device, interface } / { cloud } / { unknown: true } / { none: true } のどれか 1 つの形でなければならない
-drawnw: "0.2.1"
+drawnw: "0.3.0"
 network: { id: test }
 links:
   - type: cable

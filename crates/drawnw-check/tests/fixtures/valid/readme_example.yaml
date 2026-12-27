@@ -1,5 +1,5 @@
 # 仕様 (drawnw/spec の README.md) の例がそのまま通ること
-drawnw: "0.2.1"
+drawnw: "0.3.0"
 network:
   id: sample
   name: サンプル社ネットワーク

@@ -1,7 +1,7 @@
 # expect: W-7
 # W-7 (チェッカー独自の警告): cable が同じ機器の IF 同士を結んでいる
 # 片方の機器 ID の書き間違いである可能性が高い (同じ IF 同士の場合は L-1 のエラー)
-drawnw: "0.2.1"
+drawnw: "0.3.0"
 network: { id: test }
 areas:
   - { id: hq, name: HQ }

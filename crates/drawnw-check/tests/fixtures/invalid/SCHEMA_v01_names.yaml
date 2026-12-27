@@ -1,6 +1,6 @@
 # expect: SCHEMA, SCHEMA, SCHEMA, SCHEMA, SCHEMA
 # スキーマ: 0.1 の書き方 (sites / site / IF の name / network.name のみ) は 0.2 では通らない
-drawnw: "0.2.1"
+drawnw: "0.3.0"
 network: { name: test }  # SCHEMA: network.id がない
 sites:  # SCHEMA: sites は areas に変わった
   - { id: hq, name: HQ }

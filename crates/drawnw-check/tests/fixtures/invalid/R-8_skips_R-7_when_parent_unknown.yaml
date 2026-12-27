@@ -1,7 +1,7 @@
 # expect: R-8
 # 祖先をたどる途中で parent が存在しないときは R-8 だけを報告し、R-7 は報告しない
 # 祖先がわからないと R-7 の判定ができないため (本当は hq の中にあるかもしれない)
-drawnw: "0.2.1"
+drawnw: "0.3.0"
 network: { id: test }
 areas:
   - { id: hq }

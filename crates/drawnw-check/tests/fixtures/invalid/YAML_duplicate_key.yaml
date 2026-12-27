@@ -1,6 +1,6 @@
 # expect: YAML
 # YAML: 同じマッピングの中でキーが重複していたら、YAML のエラーとして報告する
-drawnw: "0.2.1"
+drawnw: "0.3.0"
 network: { id: test }
 areas:
   - id: hq

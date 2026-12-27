@@ -1,6 +1,6 @@
 # expect: F-3
 # F-3: 接続先なしの端点を含む link には speed を指定してはならない
-drawnw: "0.2.1"
+drawnw: "0.3.0"
 network: { id: test }
 areas:
   - { id: hq }

@@ -103,9 +103,7 @@ impl From<SyntaxError> for Diagnostic {
             K::UnsupportedTag { tag } => Msg::YamlUnsupportedTag { tag },
             K::TagMismatch { tag, text } => Msg::YamlTagMismatch { tag, text },
             K::NonFiniteFloat { text } => Msg::YamlNonFiniteFloat { text },
-            K::UnknownAlias => Msg::YamlUnknownAlias,
-            K::KeyAnchor => Msg::YamlKeyAnchor,
-            K::AliasLimit { limit } => Msg::YamlAliasLimit { limit },
+            K::Anchor => Msg::YamlAnchor,
         };
         let mut d = Diagnostic::error(rule::YAML, e.pointer, msg);
         d.span = e.span;

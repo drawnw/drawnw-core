@@ -1,5 +1,5 @@
 # expect: YAML
 # YAML: 構文エラーを位置付きで報告する
-drawnw: "0.2.1"
+drawnw: "0.3.0"
 network: { id: test }
 areas: [ { id: hq, name: HQ }  # YAML: フローシーケンスの ] が閉じていない
