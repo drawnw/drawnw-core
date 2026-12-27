@@ -1,6 +1,6 @@
 # drawnw-core
 
-[drawnw](https://github.com/drawnw/spec) ファイルを扱う処理 (読み込み・検査) の実装。
+[drawnw](https://github.com/drawnw/spec) ファイルを扱う処理 (読み込み・検査・編集) の実装。
 drawnw を扱うツールや各言語の SDK は、ここの実装をバインディング経由で使い、仕様の解釈を 1 か所に揃える。
 
 現在提供しているもの:
@@ -8,6 +8,8 @@ drawnw を扱うツールや各言語の SDK は、ここの実装をバイン�
 - **drawnw-check**: drawnw ファイルが仕様を満たしているかを、スキーマ (`drawnw/drawnw.schema.yaml`) による検証と、
   `docs/spec.md` の制約による整合性チェックで検査する。
   Windows / macOS / Linux のネイティブ CLI、WASI、ブラウザ / Node.js (wasm-bindgen) で動く
+- **drawnw-edit**: drawnw ファイルの文字列を、JSON Pointer で指した値ごとに書き換える (`applyEdits`)。
+  書き換えた値の文字だけを変え、それ以外のコメント・空行・並び順・書式は残す
 
 旧リポジトリ名は `drawnw-checker` (GitHub 上の旧 URL はこのリポジトリへリダイレクトされる)。
 
@@ -81,7 +83,7 @@ $ npm install @drawnw/core
 
 ```js
 // ブラウザ / バンドラ (Vite など): 最初に init() で .wasm を読み込む
-import init, { check, checkText, parse, schema } from "@drawnw/core";
+import init, { applyEdits, check, checkText, parse, schema } from "@drawnw/core";
 await init();
 
 const result = check(yamlText, navigator.language); // { ok, errorCount, warningCount, diagnostics: [...] }
@@ -92,6 +94,13 @@ console.log(checkText(yamlText, "network.yaml", "ja")); // CLI と同じ表示
 
 // エディタなどに読み込むとき (スキーマは検証しない)
 const parsed = parse(yamlText, "ja"); // { ok, value, hasComments, diagnostics: [...] }
+
+// コメントを残して書き換える
+const edited = applyEdits(yamlText, [
+  { op: "set", pointer: "/devices/0/area", value: "hq" },
+  { op: "insert", pointer: "/devices/-", value: { id: "r1", role: "router" } },
+  { op: "remove", pointer: "/links/3" },
+], "ja"); // { ok, src, value, diagnostics: [...] }
 ```
 
 ```js
@@ -104,14 +113,31 @@ import { check } from "@drawnw/core";
 | `check(src, lang?)` | 検査する。`{ ok, errorCount, warningCount, diagnostics }` |
 | `checkText(src, fileName?, lang?)` | 検査して、CLI と同じ表示の文字列を返す (色なし) |
 | `parse(src, lang?)` | YAML として読み、JSON 値を返す。スキーマは検証しないので、違反を含む内容もそのまま返る。`{ ok, value, hasComments, diagnostics }` (YAML として読めなければ `ok: false`、`value: null`) |
+| `applyEdits(src, edits, lang?)` | `edits` を順に適用した文字列と値を返す。`{ ok, src, value, diagnostics }`。下記 |
 | `schema()` | 埋め込みのスキーマ (JSON) |
 | `version()` | このパッケージのバージョン |
 
 `parse` の値は `check` と同じ規則 (YAML 1.2 core schema) で読む。`hasComments` は YAML にコメントが 1 つでもあれば `true`。
 
+`applyEdits` の `edits` は、JSON Pointer (RFC 6901) で場所を指す変更の並び:
+
+| op | 内容 |
+|---|---|
+| `{ op: "set", pointer, value }` | 配列の既存の要素を置き換える。オブジェクトの項目を足す・置き換える |
+| `{ op: "insert", pointer, value }` | 配列の指定の位置に差し込む。`-` (`/devices/-`) なら末尾に足す |
+| `{ op: "remove", pointer }` | 配列の要素・オブジェクトの項目を消す |
+
+- 書き換えた値の文字だけを変える。それ以外のコメント・空行・並び順・書式は残る (消した値・置き換えた値の中のコメントは消える)
+- 新しく書く値は、drawnw のリファレンスの書き方にする (キーの順番、`segments` / `areas` と端点は 1 行、版はクォート)。
+  新しい項目は、その順番の位置に入れる。足した要素・消した要素の前後は、隣の要素の書き方 (インデント、ブロックか 1 行か) に合わせる
+- 前から順に適用し、後ろの edit の pointer は前の edit を適用した後の内容を指す (配列の要素を消すときは、番号の大きい方から)
+- 全部か何もしないか: 存在しない場所を指す edit があれば、何も変えずに `ok: false` (`src` は渡した文字列のまま、`value` は `null`、
+  `diagnostics` にルール ID `EDIT` で何番目の edit か)。YAML として読めない文字列も同じく `ok: false` (ルール ID `YAML`)
+- 正しいかどうかは判定しない。スキーマ違反を含む文書も書き換えられる。判定は `check` で行う
+
 TypeScript の型:
 
-- 関数の引数・戻り値 (`CheckResult` / `ParseResult` / `Diagnostic`) は `@drawnw/core` から
+- 関数の引数・戻り値 (`CheckResult` / `ParseResult` / `ApplyEditsResult` / `Edit` / `Diagnostic`) は `@drawnw/core` から
 - drawnw の内容 (`DrawnwDocument` / `Device` / `Link` / `Endpoint` など) は `@drawnw/core/types` から。スキーマから生成している
 
 ```ts
@@ -147,6 +173,8 @@ $ npm test        # Node.js 版・web 版のテストと、型の解決 (nodenex
 
 - 公開前に、`bindings/ts/package.json` と Cargo ワークスペース (`Cargo.toml`) のバージョンを揃えて上げる
   (`npm run check:version` が確かめる。タグとも一致しないと公開しない)
+- バージョンの上げ方 (1.0 より前): 読めるファイルや検査の結果が変わる変更 (spec の YY を上げる変更を含む) は minor (`0.3.x` → `0.4.0`)、
+  関数の追加や不具合の修正だけなら patch (`0.3.0` → `0.3.1`)。spec の版とは別に上げる
 
 手順 (例: 0.2.2 を公開する):
 
