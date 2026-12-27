@@ -268,8 +268,16 @@ fn comment_lines(s: &str) -> Vec<&str> {
 /// Every kind of edit at every place of the reference example (with comments added).
 #[test]
 fn every_edit_reads_back_and_keeps_comments() {
-    let src = include_str!("../../drawnw-check/tests/fixtures/valid/reference_example.yaml");
-    let src = &format!("# top\n{src}# bottom\n");
+    // The checkout may have CRLF (Windows); test LF and CRLF alike.
+    let src = include_str!("../../drawnw-check/tests/fixtures/valid/reference_example.yaml")
+        .replace("\r\n", "\n");
+    let src = format!("# top\n{src}# bottom\n");
+    every_edit(&src);
+    every_edit(&src.replace('\n', "\r\n"));
+}
+
+fn every_edit(src: &str) {
+    let crlf = src.contains('\r');
     let value = load(src).unwrap().value;
     let mut all = Vec::new();
     pointers(&value, String::new(), &mut all);
@@ -304,6 +312,13 @@ fn every_edit_reads_back_and_keeps_comments() {
             "{e:?}\n{}",
             out.src
         );
+        if crlf {
+            assert!(
+                !out.src.replace("\r\n", "").contains('\n'),
+                "{e:?}: LF in\n{}",
+                out.src
+            );
+        }
     }
     eprintln!(
         "{} edits, {} rewritten",
@@ -406,4 +421,18 @@ fn every_edit_reads_back_in_the_checker_fixtures() {
         }
     }
     eprintln!("fixtures: {total} edits, {rewritten} rewritten");
+}
+
+#[test]
+fn keeps_crlf_line_ends() {
+    let src = "drawnw: \"0.3.0\"\r\n# c\r\nnetwork:\r\n  id: n\r\n";
+    let out = apply_edits(src, &[set("/network/name", json!("名前"))]).unwrap();
+    assert_eq!(
+        out.src,
+        "drawnw: \"0.3.0\"\r\n# c\r\nnetwork:\r\n  id: n\r\n  name: 名前\r\n"
+    );
+    // Mixed line ends are left as they are.
+    let mixed = "drawnw: \"0.3.0\"\r\nnetwork:\n  id: n\n";
+    let out = apply_edits(mixed, &[set("/network/id", json!("m"))]).unwrap();
+    assert_eq!(out.value["network"]["id"], "m");
 }

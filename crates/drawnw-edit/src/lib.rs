@@ -82,6 +82,7 @@ pub enum ApplyError {
 }
 
 /// Applies `edits` in order to the text `src`. All or nothing: on error nothing is applied.
+/// A file whose every line ends in CRLF is edited as if it ended in LF, and written back in CRLF.
 pub fn apply_edits(src: &str, edits: &[Edit]) -> Result<Applied, ApplyError> {
     let bom = if src.starts_with('\u{feff}') {
         "\u{feff}"
@@ -89,6 +90,14 @@ pub fn apply_edits(src: &str, edits: &[Edit]) -> Result<Applied, ApplyError> {
         ""
     };
     let body = strip_bom(src);
+    let crlf = body.contains("\r\n") && !body.replace("\r\n", "").contains('\n');
+    let lf;
+    let body = if crlf {
+        lf = body.replace("\r\n", "\n");
+        lf.as_str()
+    } else {
+        body
+    };
     let mut value = load(body).map_err(ApplyError::Syntax)?.value;
     let layout = if value.get("drawnwLayout").is_some() {
         Layout::Map(&render::PLAIN)
@@ -108,8 +117,14 @@ pub fn apply_edits(src: &str, edits: &[Edit]) -> Result<Applied, ApplyError> {
             edited(&text, layout, e, &tokens, &expected).ok_or_else(|| fail(Reason::Internal))?;
         value = expected;
     }
+    let text: String = text.iter().collect();
+    let text = if crlf {
+        text.replace('\n', "\r\n")
+    } else {
+        text
+    };
     Ok(Applied {
-        src: format!("{bom}{}", text.iter().collect::<String>()),
+        src: format!("{bom}{text}"),
         value,
     })
 }
