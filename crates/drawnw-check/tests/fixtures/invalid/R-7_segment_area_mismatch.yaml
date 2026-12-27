@@ -1,6 +1,6 @@
 # expect: R-7
 # R-7: IF が属するセグメントの areas には、その IF を持つ機器のエリアまたはその祖先が含まれていなければならない
-drawnw: "0.2.1"
+drawnw: "0.3.0"
 network: { id: test }
 areas:
   - { id: hq, name: HQ }

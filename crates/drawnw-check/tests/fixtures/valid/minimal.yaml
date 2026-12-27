@@ -1,3 +1,3 @@
 # 必須項目 (drawnw と network.id) だけの最小のファイルが通ること
-drawnw: "0.2.1"
+drawnw: "0.3.0"
 network: { id: test }

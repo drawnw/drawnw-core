@@ -1,6 +1,6 @@
 # expect: A-1
 # A-1: 自分自身を parent にしてはならない
-drawnw: "0.2.1"
+drawnw: "0.3.0"
 network: { id: test }
 areas:
   - { id: hq, parent: hq }  # A-1: hq → hq

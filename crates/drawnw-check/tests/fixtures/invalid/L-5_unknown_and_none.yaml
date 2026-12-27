@@ -1,6 +1,6 @@
 # expect: L-5
 # L-5: 接続先不明と接続先なしを組み合わせて両端点に書くこともできない
-drawnw: "0.2.1"
+drawnw: "0.3.0"
 network: { id: test }
 links:
   - type: cable

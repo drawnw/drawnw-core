@@ -22,12 +22,8 @@ pub enum SyntaxErrorKind {
     TagMismatch { tag: String, text: String },
     /// `.inf` / `.nan`, which have no JSON representation.
     NonFiniteFloat { text: String },
-    /// An alias refers to an anchor that was not defined before it.
-    UnknownAlias,
-    /// An anchor or alias is used on a mapping key.
-    KeyAnchor,
-    /// Expanding aliases would produce more than `limit` nodes.
-    AliasLimit { limit: usize },
+    /// An anchor (`&name`) or alias (`*name`) is used. drawnw files do not use them (spec ADR-0006).
+    Anchor,
 }
 
 #[derive(Clone, Debug, PartialEq)]

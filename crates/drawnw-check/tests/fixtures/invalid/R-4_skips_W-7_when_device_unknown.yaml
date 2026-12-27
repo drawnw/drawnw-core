@@ -1,7 +1,7 @@
 # expect: R-4, R-4
 # 存在しない機器を参照する端点は R-4 だけを報告し、W-7 (同じ機器の IF 同士を結ぶ cable) は報告しない
 # 機器 ID の書き間違いは 1 つの誤りなので、W-7 まで連鎖させないため
-drawnw: "0.2.1"
+drawnw: "0.3.0"
 network: { id: test }
 areas:
   - { id: hq, name: HQ }

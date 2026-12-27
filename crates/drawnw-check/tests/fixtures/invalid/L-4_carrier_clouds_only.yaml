@@ -1,7 +1,7 @@
 # expect: L-4
 # L-4: carrier の端点の少なくとも片側は機器の IF でなければならない
 # 異なるクラウド同士なので L-1 (同一端点) は出ず、L-4 だけが出ることを確かめる
-drawnw: "0.2.1"
+drawnw: "0.3.0"
 network: { id: test }
 clouds:
   - { id: a, name: A }

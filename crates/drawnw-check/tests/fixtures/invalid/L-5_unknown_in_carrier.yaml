@@ -1,6 +1,6 @@
 # expect: L-5
 # L-5: 接続先不明の端点は cable でのみ使える (carrier では使えない)
-drawnw: "0.2.1"
+drawnw: "0.3.0"
 network: { id: test }
 areas:
   - { id: hq, name: HQ }

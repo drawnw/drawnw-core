@@ -192,7 +192,7 @@ checksum = "4583a4551df46e2792f82ceeac45e850d2e2d5debba0b91f102385cda5b11f06"
 
 [[package]]
 name = "drawnw"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "drawnw-check",
  "drawnw-syntax",
@@ -200,7 +200,7 @@ dependencies = [
 
 [[package]]
 name = "drawnw-check"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "drawnw-syntax",
  "jsonschema",
@@ -211,7 +211,7 @@ dependencies = [
 
 [[package]]
 name = "drawnw-cli"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "anstream",
  "clap",
@@ -223,7 +223,7 @@ dependencies = [
 
 [[package]]
 name = "drawnw-syntax"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "saphyr-parser",
  "serde",
@@ -232,7 +232,7 @@ dependencies = [
 
 [[package]]
 name = "drawnw-wasm"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "drawnw",
  "serde",

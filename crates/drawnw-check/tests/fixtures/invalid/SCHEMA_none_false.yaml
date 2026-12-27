@@ -1,6 +1,6 @@
 # expect: SCHEMA
 # スキーマ: 接続先なしの端点は { none: true } のみ (false は書けない)
-drawnw: "0.2.1"
+drawnw: "0.3.0"
 network: { id: test }
 links:
   - type: cable

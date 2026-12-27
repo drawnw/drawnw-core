@@ -130,7 +130,7 @@ fn file_name_prefix_matches_first_expected_rule() {
 
 #[test]
 fn human_output_points_at_the_value() {
-    let src = "drawnw: \"0.2.1\"\nnetwork: { id: t }\nareas:\n  - { id: hq, name: HQ }\ndevices:\n  - id: d\n    area: osaka\n";
+    let src = "drawnw: \"0.3.0\"\nnetwork: { id: t }\nareas:\n  - { id: hq, name: HQ }\ndevices:\n  - id: d\n    area: osaka\n";
     let out = render::report(
         &check(src),
         src,
@@ -159,7 +159,7 @@ fn human_output_points_at_the_value() {
 
 #[test]
 fn unquoted_version_gets_a_hint() {
-    let report = check("drawnw: 0.2\nnetwork: { id: t }\n");
+    let report = check("drawnw: 0.3\nnetwork: { id: t }\n");
     assert_eq!(report.diagnostics.len(), 1);
     assert!(report.diagnostics[0]
         .message(Lang::En)
@@ -167,8 +167,30 @@ fn unquoted_version_gets_a_hint() {
 }
 
 #[test]
+fn old_version_says_which_version_to_write() {
+    let report = check("drawnw: \"0.2.1\"\nnetwork: { id: t }\n");
+    assert_eq!(report.diagnostics.len(), 1);
+    let ja = report.diagnostics[0].message(Lang::Ja);
+    assert!(ja.contains("\"0.3.0\""), "{ja}");
+    let en = report.diagnostics[0].message(Lang::En);
+    assert!(en.contains("unsupported version"), "{en}");
+}
+
+#[test]
+fn anchors_say_how_to_fix() {
+    let report = check("drawnw: \"0.3.0\"\nnetwork: &n { id: t }\n");
+    assert_eq!(report.diagnostics.len(), 1);
+    assert_eq!(report.diagnostics[0].rule, "YAML");
+    let ja = report.diagnostics[0].message(Lang::Ja);
+    assert!(
+        ja.contains("アンカー (&) とエイリアス (*) は使えません"),
+        "{ja}"
+    );
+}
+
+#[test]
 fn wide_characters_align_carets() {
-    let src = "drawnw: \"0.2.1\"\nnetwork: { id: t }\nareas:\n  - { id: 本社, name: 本社 }\ndevices:\n  - { id: d, area: 大阪 }\n";
+    let src = "drawnw: \"0.3.0\"\nnetwork: { id: t }\nareas:\n  - { id: 本社, name: 本社 }\ndevices:\n  - { id: d, area: 大阪 }\n";
     let out = render::report(&check(src), src, "f", Lang::En, render::Style::default());
     // `  - { id: d, area: ` is 19 columns wide; 大阪 is 4 columns.
     assert!(
@@ -179,6 +201,6 @@ fn wide_characters_align_carets() {
 
 #[test]
 fn bom_and_crlf_are_accepted() {
-    let src = "\u{feff}drawnw: \"0.2.1\"\r\nnetwork:\r\n  id: t\r\n";
+    let src = "\u{feff}drawnw: \"0.3.0\"\r\nnetwork:\r\n  id: t\r\n";
     assert!(check(src).diagnostics.is_empty());
 }

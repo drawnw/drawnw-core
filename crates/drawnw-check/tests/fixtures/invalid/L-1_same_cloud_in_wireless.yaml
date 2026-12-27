@@ -1,7 +1,7 @@
 # expect: L-1
 # wireless の両端が同じクラウドのときは L-1 だけを報告する
 # クラウドは wireless の端点に使えない (L-4) が、1 つの誤りを端点ごとに重ねて報告しないため
-drawnw: "0.2.1"
+drawnw: "0.3.0"
 network: { id: test }
 clouds:
   - { id: inet, name: Internet }

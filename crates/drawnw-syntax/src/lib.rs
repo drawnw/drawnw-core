@@ -11,7 +11,7 @@ mod load;
 mod span;
 
 pub use error::{SyntaxError, SyntaxErrorKind};
-pub use load::{escape, load, Loaded, SpanMap, MAX_ALIAS_NODES};
+pub use load::{escape, load, Loaded, SpanMap};
 pub use span::{Pos, Span};
 
 /// Strips a UTF-8 byte order mark. All positions refer to the text after stripping.

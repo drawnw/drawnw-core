@@ -1,5 +1,5 @@
 # expect: SCHEMA
-# スキーマ: drawnw のバージョンは文字列 "0.2.1" でなければならない
-# 引用符なしの 0.2 は YAML で数値として読まれるため違反になる (引用符付きでも 0.2.1 以外は違反: SCHEMA_version_old.yaml)
-drawnw: 0.2  # SCHEMA: 数値になっている
+# スキーマ: drawnw のバージョンは文字列 ("0.3.0" など) でなければならない
+# 引用符なしの 0.3 は YAML で数値として読まれるため違反になる (引用符付きでも 0.3 の版以外は違反: SCHEMA_version_old.yaml)
+drawnw: 0.3  # SCHEMA: 数値になっている
 network: { id: test }

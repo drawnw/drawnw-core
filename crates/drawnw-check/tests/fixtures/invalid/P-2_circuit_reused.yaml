@@ -1,6 +1,6 @@
 # expect: P-2
 # P-2: 1 つの回線を複数の link から参照してはならない (1 契約 1 結線)
-drawnw: "0.2.1"
+drawnw: "0.3.0"
 network: { id: test }
 areas:
   - { id: hq, name: HQ }

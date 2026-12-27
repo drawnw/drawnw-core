@@ -1,7 +1,7 @@
 # expect: L-5
 # L-5: 接続先不明の端点は cable でのみ使える (wireless では使えない)
 # 不明な端点が L-3 (wireless は両側とも機器の IF) ではなく L-5 として報告されることも確かめる
-drawnw: "0.2.1"
+drawnw: "0.3.0"
 network: { id: test }
 areas:
   - { id: hq, name: HQ }

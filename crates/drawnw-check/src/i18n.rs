@@ -66,13 +66,8 @@ pub enum Msg {
     YamlNonFiniteFloat {
         text: String,
     },
-    YamlUnknownAlias,
-    /// An anchor or alias used as a mapping key.
-    YamlKeyAnchor,
-    /// Aliases expand to more nodes than [`crate::yaml::MAX_ALIAS_NODES`].
-    YamlAliasLimit {
-        limit: usize,
-    },
+    /// An anchor (`&`) or alias (`*`): drawnw files do not use them (spec ADR-0006).
+    YamlAnchor,
 
     // --- schema stage ---
     UnknownField {
@@ -94,6 +89,10 @@ pub enum Msg {
     /// `drawnw: 0.1` written without quotes.
     VersionNotString {
         expected: String,
+    },
+    /// A version outside the line the schema accepts (`line` is like `0.3`).
+    UnsupportedVersion {
+        line: String,
     },
     TooFewItems {
         limit: u64,
@@ -279,18 +278,14 @@ impl Msg {
             (YamlNonFiniteFloat { text }, En) => {
                 write!(s, "\"{text}\" (infinity / NaN) is not supported")
             }
-            (YamlUnknownAlias, Ja) => write!(s, "未定義のアンカーを参照しています"),
-            (YamlUnknownAlias, En) => write!(s, "alias refers to an undefined anchor"),
-            (YamlKeyAnchor, Ja) => {
-                write!(s, "マッピングのキーにはアンカーやエイリアスを使えません")
-            }
-            (YamlKeyAnchor, En) => write!(s, "anchors and aliases cannot be used on mapping keys"),
-            (YamlAliasLimit { limit }, Ja) => {
-                write!(s, "エイリアスの展開結果が大きすぎます (展開できるのは合計 {limit} 要素まで)")
-            }
-            (YamlAliasLimit { limit }, En) => {
-                write!(s, "aliases expand to too many nodes (at most {limit} in total)")
-            }
+            (YamlAnchor, Ja) => write!(
+                s,
+                "アンカー (&) とエイリアス (*) は使えません。同じ内容をそれぞれの場所に書いてください"
+            ),
+            (YamlAnchor, En) => write!(
+                s,
+                "anchors (&) and aliases (*) cannot be used; write the same content in each place"
+            ),
 
             (UnknownField { field }, Ja) => {
                 write!(s, "項目 \"{field}\" はスキーマに定義されていません")
@@ -325,6 +320,14 @@ impl Msg {
             (VersionNotString { expected }, En) => write!(
                 s,
                 "version must be the string {expected} (without quotes it is read as a number)"
+            ),
+            (UnsupportedVersion { line }, Ja) => write!(
+                s,
+                "この版には対応していません。\"{line}.0\" のように {line} の版を書いてください"
+            ),
+            (UnsupportedVersion { line }, En) => write!(
+                s,
+                "unsupported version; write a {line} version such as \"{line}.0\""
             ),
             (TooFewItems { limit }, Ja) => write!(s, "要素は {limit} 個以上必要です"),
             (TooFewItems { limit }, En) => write!(s, "must have at least {limit} item(s)"),

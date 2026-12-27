@@ -1,6 +1,6 @@
 # expect: SCHEMA, SCHEMA
 # スキーマ: 定義されていないプロパティを報告する (トップレベルと、要素の中の両方)
-drawnw: "0.2.1"
+drawnw: "0.3.0"
 network: { id: test }
 areas:
   - { id: hq, name: HQ }

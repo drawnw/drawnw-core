@@ -1,7 +1,7 @@
 # expect: P-1, P-1
 # P-1: 同じ機器の同じ IF を、複数の cable / carrier の端点に使ってはならない
 # cable と carrier の組み合わせ、接続先不明の端点を含む cable 同士の組み合わせで 1 件ずつ報告する
-drawnw: "0.2.1"
+drawnw: "0.3.0"
 network: { id: test }
 areas:
   - { id: hq, name: HQ }
