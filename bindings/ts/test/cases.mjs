@@ -24,6 +24,27 @@ export function run(w) {
   });
   assert.equal(w.parse('a: "x # y"\n').hasComments, false);
 
+  const src = '# note\ndrawnw: "0.3.0"\nnetwork: { id: t }  # the network\n';
+  const edited = w.applyEdits(src, [{ op: "set", pointer: "/network/name", value: "本社" }], "ja");
+  assert.deepEqual(edited, {
+    ok: true,
+    src: '# note\ndrawnw: "0.3.0"\nnetwork: { id: t, name: 本社 }  # the network\n',
+    value: { drawnw: "0.3.0", network: { id: "t", name: "本社" } },
+    diagnostics: [],
+  });
+  const added = w.applyEdits(src, [{ op: "set", pointer: "/devices", value: [] }, { op: "insert", pointer: "/devices/-", value: { id: "d" } }]);
+  assert.equal(added.ok, true);
+  assert.deepEqual(added.value.devices, [{ id: "d" }]);
+  const missing = w.applyEdits(src, [{ op: "remove", pointer: "/network/name" }], "ja");
+  assert.equal(missing.ok, false);
+  assert.equal(missing.src, src);
+  assert.equal(missing.value, null);
+  assert.equal(missing.diagnostics[0].rule, "EDIT");
+  assert.equal(missing.diagnostics[0].pointer, "/network/name");
+  assert.match(missing.diagnostics[0].message, /1 番目の編集/);
+  assert.equal(w.applyEdits("a: &x 1\n", []).diagnostics[0].rule, "YAML");
+  assert.throws(() => w.applyEdits(src, [{ op: "move", pointer: "/a" }]));
+
   const broken = w.parse("a: 1\na: 2\n", "ja");
   assert.equal(broken.ok, false);
   assert.equal(broken.value, null);

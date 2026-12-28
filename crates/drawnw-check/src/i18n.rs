@@ -69,6 +69,26 @@ pub enum Msg {
     /// An anchor (`&`) or alias (`*`): drawnw files do not use them (spec ADR-0006).
     YamlAnchor,
 
+    // --- editing (`applyEdits`); `n` is the 1-based number of the edit ---
+    EditBadPointer {
+        n: usize,
+    },
+    EditBadIndex {
+        n: usize,
+    },
+    EditNotFound {
+        n: usize,
+    },
+    EditNotAnArray {
+        n: usize,
+    },
+    EditRoot {
+        n: usize,
+    },
+    EditInternal {
+        n: usize,
+    },
+
     // --- schema stage ---
     UnknownField {
         field: String,
@@ -320,6 +340,28 @@ impl Msg {
             (VersionNotString { expected }, En) => write!(
                 s,
                 "version must be the string {expected} (without quotes it is read as a number)"
+            ),
+            (EditBadPointer { n }, Ja) => {
+                write!(s, "{n} 番目の編集: JSON Pointer は / で始めてください")
+            }
+            (EditBadPointer { n }, En) => write!(s, "edit {n}: a JSON Pointer starts with /"),
+            (EditBadIndex { n }, Ja) => write!(s, "{n} 番目の編集: 配列の番号が正しくありません"),
+            (EditBadIndex { n }, En) => write!(s, "edit {n}: not a valid array index"),
+            (EditNotFound { n }, Ja) => write!(s, "{n} 番目の編集: 指している場所がありません"),
+            (EditNotFound { n }, En) => write!(s, "edit {n}: nothing is at this pointer"),
+            (EditNotAnArray { n }, Ja) => write!(s, "{n} 番目の編集: insert は配列にしか使えません"),
+            (EditNotAnArray { n }, En) => write!(s, "edit {n}: insert works on arrays only"),
+            (EditRoot { n }, Ja) => {
+                write!(s, "{n} 番目の編集: 文書全体には insert / remove を使えません")
+            }
+            (EditRoot { n }, En) => write!(s, "edit {n}: cannot insert or remove the whole document"),
+            (EditInternal { n }, Ja) => write!(
+                s,
+                "{n} 番目の編集: 書き換えた文書を読み直すと値が合いませんでした (drawnw-core の不具合)"
+            ),
+            (EditInternal { n }, En) => write!(
+                s,
+                "edit {n}: the edited text did not read back as the edited value (a bug in drawnw-core)"
             ),
             (UnsupportedVersion { line }, Ja) => write!(
                 s,

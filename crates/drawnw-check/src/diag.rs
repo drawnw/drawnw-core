@@ -19,6 +19,8 @@ pub enum Severity {
 /// `W-*` are warnings defined by this checker, not by the spec.
 pub mod rule {
     pub const YAML: &str = "YAML";
+    /// An edit (`applyEdits`) that could not be applied. Not a problem of the file.
+    pub const EDIT: &str = "EDIT";
     pub const SCHEMA: &str = "SCHEMA";
     pub const U1: &str = "U-1";
     pub const U2: &str = "U-2";

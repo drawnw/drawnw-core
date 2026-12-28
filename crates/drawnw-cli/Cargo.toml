@@ -13,7 +13,7 @@ path = "src/main.rs"
 [dependencies]
 anstream = "1.0.1"
 clap = { version = "4.6.10", features = ["derive"] }
-drawnw = { version = "0.3.0", path = "../drawnw" }
+drawnw = { version = "0.3.1", path = "../drawnw" }
 serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1.0.157"
 sys-locale = "0.3.2"

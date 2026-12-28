@@ -3,13 +3,14 @@ resolver = "2"
 members = [
     "crates/drawnw-syntax",
     "crates/drawnw-check",
+    "crates/drawnw-edit",
     "crates/drawnw",
     "crates/drawnw-cli",
     "crates/drawnw-wasm",
 ]
 
 [workspace.package]
-version = "0.3.0"
+version = "0.3.1"
 edition = "2021"
 # Required by jsonschema and saphyr-parser.
 rust-version = "1.85"

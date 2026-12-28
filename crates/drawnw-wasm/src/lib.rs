@@ -5,10 +5,13 @@
 //! await init();
 //! const result = check(yamlText, "ja");   // { ok, errorCount, warningCount, diagnostics: [...] }
 //! const parsed = parse(yamlText, "ja");   // { ok, value, hasComments, diagnostics: [...] }
+//! const edited = applyEdits(yamlText, [{ op: "set", pointer: "/network/name", value: "本社" }], "ja");
+//! // { ok, src, value, diagnostics: [...] }
 //! console.log(checkText(yamlText, "net.yaml", "en"));
 //! ```
 
-use drawnw::check::{render, Lang, RenderedDiagnostic};
+use drawnw::check::{render, rule, Diagnostic, Lang, Msg, RenderedDiagnostic, Report};
+use drawnw::edit::{ApplyError, Edit, Reason};
 use serde::Serialize;
 use wasm_bindgen::prelude::*;
 
@@ -34,6 +37,21 @@ export interface ParseResult {
   /** Whether the text contains at least one comment; false when ok is false */
   hasComments: boolean;
   /** YAML errors (rule "YAML"); empty when ok is true */
+  diagnostics: Diagnostic[];
+}
+/** One change, addressed by a JSON Pointer (RFC 6901). */
+export type Edit =
+  | { op: "set"; pointer: string; value: unknown }
+  | { op: "insert"; pointer: string; value: unknown }
+  | { op: "remove"; pointer: string };
+export interface ApplyEditsResult {
+  /** true if every edit was applied; when false, nothing was */
+  ok: boolean;
+  /** The edited text; the text given, unchanged, when ok is false */
+  src: string;
+  /** The edited document as plain JSON values; null when ok is false */
+  value: unknown;
+  /** Why the edits could not be applied (rule "YAML" or "EDIT"); empty when ok is true */
   diagnostics: Diagnostic[];
 }
 "#;
@@ -94,6 +112,65 @@ pub fn parse(src: &str, lang: Option<String>) -> Result<JsValue, JsError> {
             value: serde_json::Value::Null,
             has_comments: false,
             diagnostics: drawnw::check::syntax_report(errors).to_rendered(lang_of(lang)),
+        },
+    };
+    to_js(&result)
+}
+
+#[derive(Serialize)]
+struct ApplyEditsResult {
+    ok: bool,
+    src: String,
+    value: serde_json::Value,
+    diagnostics: Vec<RenderedDiagnostic>,
+}
+
+/// Applies `edits` to a drawnw document, changing only the edited values: comments and
+/// formatting elsewhere are kept. All or nothing: if one edit cannot be applied, none is.
+#[wasm_bindgen(js_name = applyEdits, unchecked_return_type = "ApplyEditsResult")]
+pub fn apply_edits(
+    src: &str,
+    #[wasm_bindgen(unchecked_param_type = "Edit[]")] edits: JsValue,
+    lang: Option<String>,
+) -> Result<JsValue, JsError> {
+    let edits: Vec<Edit> =
+        serde_wasm_bindgen::from_value(edits).map_err(|e| JsError::new(&format!("edits: {e}")))?;
+    let lang = lang_of(lang);
+    let result = match drawnw::edit::apply_edits(src, &edits) {
+        Ok(applied) => ApplyEditsResult {
+            ok: true,
+            src: applied.src,
+            value: applied.value,
+            diagnostics: Vec::new(),
+        },
+        Err(err) => ApplyEditsResult {
+            ok: false,
+            src: src.to_string(),
+            value: serde_json::Value::Null,
+            diagnostics: match err {
+                ApplyError::Syntax(errors) => {
+                    drawnw::check::syntax_report(errors).to_rendered(lang)
+                }
+                ApplyError::Edit {
+                    index,
+                    pointer,
+                    reason,
+                } => {
+                    let n = index + 1;
+                    let msg = match reason {
+                        Reason::BadPointer => Msg::EditBadPointer { n },
+                        Reason::BadIndex => Msg::EditBadIndex { n },
+                        Reason::NotFound => Msg::EditNotFound { n },
+                        Reason::NotAnArray => Msg::EditNotAnArray { n },
+                        Reason::Root => Msg::EditRoot { n },
+                        Reason::Internal => Msg::EditInternal { n },
+                    };
+                    Report {
+                        diagnostics: vec![Diagnostic::error(rule::EDIT, pointer, msg)],
+                    }
+                    .to_rendered(lang)
+                }
+            },
         },
     };
     to_js(&result)
