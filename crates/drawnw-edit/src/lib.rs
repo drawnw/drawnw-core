@@ -5,8 +5,9 @@
 //! the values being changed. Comments, blank lines, key order and formatting elsewhere stay as
 //! they are; comments inside a removed or replaced value go with it.
 //!
-//! New values are written in the conventional layout of the format (key order and inline
-//! arrays of the drawnw reference). After each edit the text is read back and compared with
+//! New values are written in the conventional layout of the format, given as a [`Shape`]:
+//! [`DRAWNW`] for a drawnw file (key order and inline arrays of the drawnw reference); other
+//! formats bring their own ([`apply_edits_with`]). This crate knows no other format. After each edit the text is read back and compared with
 //! the value the edit should produce; when the text is laid out in a way an edit cannot be
 //! made in place, the nearest enclosing value is rewritten instead.
 //!
@@ -22,6 +23,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use render::Layout;
+pub use render::{Child, Shape, DRAWNW, NONE};
 
 /// One change, addressed by an RFC 6901 JSON Pointer.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -81,9 +83,20 @@ pub enum ApplyError {
     },
 }
 
-/// Applies `edits` in order to the text `src`. All or nothing: on error nothing is applied.
+/// Applies `edits` in order to the text of a drawnw file `src`, writing new values as [`DRAWNW`].
+/// All or nothing: on error nothing is applied.
 /// A file whose every line ends in CRLF is edited as if it ended in LF, and written back in CRLF.
 pub fn apply_edits(src: &str, edits: &[Edit]) -> Result<Applied, ApplyError> {
+    apply_edits_with(src, edits, |_| &DRAWNW)
+}
+
+/// [`apply_edits`] for any format: `shape_of` gives how new values are written, from the
+/// document's value as read (to tell formats apart by their content).
+pub fn apply_edits_with(
+    src: &str,
+    edits: &[Edit],
+    shape_of: impl Fn(&Value) -> &'static Shape,
+) -> Result<Applied, ApplyError> {
     let bom = if src.starts_with('\u{feff}') {
         "\u{feff}"
     } else {
@@ -99,11 +112,7 @@ pub fn apply_edits(src: &str, edits: &[Edit]) -> Result<Applied, ApplyError> {
         body
     };
     let mut value = load(body).map_err(ApplyError::Syntax)?.value;
-    let layout = if value.get("drawnwLayout").is_some() {
-        Layout::Map(&render::PLAIN)
-    } else {
-        Layout::Map(&render::DRAWNW)
-    };
+    let layout = Layout::Map(shape_of(&value));
     let mut text: Vec<char> = body.chars().collect();
     for (index, e) in edits.iter().enumerate() {
         let fail = |reason| ApplyError::Edit {

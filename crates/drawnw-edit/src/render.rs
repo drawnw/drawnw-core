@@ -1,21 +1,26 @@
 //! Writing new values as YAML text, in the conventional layout of each format.
 //!
 //! Only new text is written here; text already in the document is never rewritten.
-//! Key order and which arrays are written inline follow the drawnw reference
-//! (moved from the drawer's writer). Scalars are left unquoted only when reading them back
-//! gives the same value.
+//! How a format is written is given by a [`Shape`]: this crate has the drawnw file's ([`DRAWNW`],
+//! key order and inline arrays of the drawnw reference); other formats bring their own.
+//! Scalars are left unquoted only when reading them back gives the same value.
 
 use serde_json::Value;
 
 /// How the members of an object are laid out.
-pub(crate) struct Shape {
+pub struct Shape {
     /// Conventional key order. Keys not listed come after, in their own order.
     pub order: &'static [&'static str],
+    /// Keys whose string value is always written in double quotes (a version: `drawnw: "0.3.0"`).
+    pub quoted: &'static [&'static str],
     pub children: &'static [(&'static str, Child)],
 }
 
-pub(crate) enum Child {
+/// How the value under a key is laid out.
+pub enum Child {
     Map(&'static Shape),
+    /// An object written inline: `include: { areas: [ hq ] }`.
+    FlowMap(&'static Shape),
     Seq {
         items: &'static Shape,
         /// `[ a, b ]` instead of one `- ` line per item.
@@ -25,12 +30,15 @@ pub(crate) enum Child {
     },
 }
 
-static NONE: Shape = Shape {
+/// No known layout: keys in their own order, arrays as blocks.
+pub static NONE: Shape = Shape {
     order: &[],
+    quoted: &[],
     children: &[],
 };
 static ENDPOINT: Shape = Shape {
     order: &["device", "interface", "cloud", "unknown", "none"],
+    quoted: &[],
     children: &[],
 };
 static INTERFACE: Shape = Shape {
@@ -44,6 +52,7 @@ static INTERFACE: Shape = Shape {
         "segments",
         "description",
     ],
+    quoted: &[],
     children: &[(
         "segments",
         Child::Seq {
@@ -55,10 +64,12 @@ static INTERFACE: Shape = Shape {
 };
 static NETWORK: Shape = Shape {
     order: &["id", "name", "description"],
+    quoted: &[],
     children: &[],
 };
 static AREA: Shape = Shape {
     order: &["id", "name", "parent", "location", "description"],
+    quoted: &[],
     children: &[],
 };
 static DEVICE: Shape = Shape {
@@ -72,6 +83,7 @@ static DEVICE: Shape = Shape {
         "interfaces",
         "description",
     ],
+    quoted: &[],
     children: &[(
         "interfaces",
         Child::Seq {
@@ -83,6 +95,7 @@ static DEVICE: Shape = Shape {
 };
 static CLOUD: Shape = Shape {
     order: &["id", "name", "kind", "description"],
+    quoted: &[],
     children: &[],
 };
 static CIRCUIT: Shape = Shape {
@@ -95,6 +108,7 @@ static CIRCUIT: Shape = Shape {
         "status",
         "description",
     ],
+    quoted: &[],
     children: &[],
 };
 static LINK: Shape = Shape {
@@ -107,6 +121,7 @@ static LINK: Shape = Shape {
         "media",
         "description",
     ],
+    quoted: &[],
     children: &[(
         "endpoints",
         Child::Seq {
@@ -118,6 +133,7 @@ static LINK: Shape = Shape {
 };
 static SEGMENT: Shape = Shape {
     order: &["id", "areas", "name", "vlan", "ipv4", "ipv6", "description"],
+    quoted: &[],
     children: &[(
         "areas",
         Child::Seq {
@@ -128,10 +144,11 @@ static SEGMENT: Shape = Shape {
     )],
 };
 /// A drawnw file (reference.md).
-pub(crate) static DRAWNW: Shape = Shape {
+pub static DRAWNW: Shape = Shape {
     order: &[
         "drawnw", "network", "areas", "devices", "clouds", "circuits", "links", "segments",
     ],
+    quoted: &["drawnw"],
     children: &[
         ("network", Child::Map(&NETWORK)),
         (
@@ -184,11 +201,6 @@ pub(crate) static DRAWNW: Shape = Shape {
         ),
     ],
 };
-/// A file without a known layout (keys in their own order, arrays as blocks).
-pub(crate) static PLAIN: Shape = Shape {
-    order: &[],
-    children: &[],
-};
 
 /// How a node is laid out: an object with a shape, an array (with its items' shape), or unknown.
 #[derive(Clone, Copy)]
@@ -208,6 +220,7 @@ impl Layout {
     pub fn of(child: Option<&'static Child>) -> Layout {
         match child {
             Some(Child::Map(s)) => Layout::Map(s),
+            Some(Child::FlowMap(s)) => Layout::FlowMap(s),
             Some(Child::Seq {
                 items,
                 flow,
@@ -413,9 +426,9 @@ pub(crate) fn map_lines(
     let mut out = Vec::new();
     for (k, v) in ordered(m, shape) {
         let key = string(k, Ctx::Block);
-        let is_version = std::ptr::eq(shape, &DRAWNW) && k == "drawnw" && v.is_string();
+        let quote = shape.quoted.contains(&k.as_str()) && v.is_string();
         match value(v, Layout::of(child(shape, k)), col) {
-            Written::Inline(_) if is_version => out.push(format!(
+            Written::Inline(_) if quote => out.push(format!(
                 "{pad}{key}: {}",
                 quoted(v.as_str().unwrap_or_default())
             )),

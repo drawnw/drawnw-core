@@ -1,0 +1,6 @@
+# expect: SCHEMA
+# 古い版
+drawnwLayout: "0.2.1"
+source: network.drawnw.yaml
+kind: diagram
+title: T

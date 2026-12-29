@@ -1,0 +1,9 @@
+# expect: SCHEMA, SCHEMA
+# cell が 2 つの要素を指す、どの要素も指さない
+drawnwLayout: "0.3.0"
+source: network.drawnw.yaml
+kind: diagram
+title: T
+layout:
+  - { device: hq-rt01, area: hq, row: 0, column: 0 }
+  - { row: 1, column: 0 }

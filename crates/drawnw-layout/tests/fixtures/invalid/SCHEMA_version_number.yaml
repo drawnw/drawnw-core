@@ -1,0 +1,6 @@
+# expect: SCHEMA
+# 版をクォートしていない (数値として読まれる)
+drawnwLayout: 0.3
+source: network.drawnw.yaml
+kind: diagram
+title: T

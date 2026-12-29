@@ -128,8 +128,21 @@ pub enum Msg {
         limit: String,
     },
     BadEndpoint,
+    /// A cell of a drawnw-layout file that does not name exactly one element.
+    BadCell,
     SchemaOther {
         detail: String,
+    },
+
+    // --- drawnw-layout files: cells that do not match the facts (`LW-*`) ---
+    /// LW-1: `element` is written as in the file (`device: rt01`); `first` is the index of its first cell.
+    CellDuplicate {
+        element: String,
+        first: usize,
+    },
+    /// LW-2
+    CellUnknown {
+        element: String,
     },
 
     // --- semantic stage ---
@@ -388,6 +401,30 @@ impl Msg {
             (BadEndpoint, En) => write!(
                 s,
                 "an endpoint must be exactly one of {{ device, interface }}, {{ cloud }}, {{ unknown: true }} or {{ none: true }}"
+            ),
+            (BadCell, Ja) => write!(
+                s,
+                "cell は area / device / cloud / segment / unknown / none のいずれか 1 つで要素を指してください"
+            ),
+            (BadCell, En) => write!(
+                s,
+                "a cell must name exactly one element: area, device, cloud, segment, unknown or none"
+            ),
+            (CellDuplicate { element, first }, Ja) => write!(
+                s,
+                "{element} の cell が重なっています。layout[{first}] の cell が使われ、この cell は無視されます"
+            ),
+            (CellDuplicate { element, first }, En) => write!(
+                s,
+                "another cell of {element}: the cell at layout[{first}] is used and this one is ignored"
+            ),
+            (CellUnknown { element }, Ja) => write!(
+                s,
+                "{element} は drawnw ファイルにないため、この cell は無視されます (ID を変えたか、要素を消しましたか)"
+            ),
+            (CellUnknown { element }, En) => write!(
+                s,
+                "{element} is not in the drawnw file, so this cell is ignored (was its ID changed or the element removed?)"
             ),
             (SchemaOther { detail }, Ja) => write!(s, "スキーマ違反: {detail}"),
             (SchemaOther { detail }, En) => write!(s, "schema violation: {detail}"),
