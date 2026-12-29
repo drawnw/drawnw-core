@@ -1,6 +1,6 @@
 {
   "name": "@drawnw/core",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "Reading and checking drawnw files (WebAssembly build of drawnw-core)",
   "keywords": [
     "drawnw",
@@ -27,6 +27,9 @@
     },
     "./types": {
       "types": "./types/drawnw.d.ts"
+    },
+    "./layout/types": {
+      "types": "./types/layout.d.ts"
     },
     "./package.json": "./package.json"
   },

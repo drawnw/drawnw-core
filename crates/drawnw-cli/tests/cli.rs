@@ -91,3 +91,53 @@ fn print_schema_cannot_be_combined_with_files() {
     assert_eq!(code, 2);
     assert!(stdout.is_empty());
 }
+
+/// A folder with a view of the drawnw reference example, written as `network.drawnw.yaml`.
+fn view_folder(name: &str, view: &str, with_facts: bool) -> PathBuf {
+    let dir = std::env::temp_dir().join(format!("drawnw-cli-{name}-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    if with_facts {
+        std::fs::copy(
+            fixture("valid/reference_example.yaml"),
+            dir.join("network.drawnw.yaml"),
+        )
+        .unwrap();
+    }
+    std::fs::write(dir.join("v.drawnw-layout.yaml"), view).unwrap();
+    dir.join("v.drawnw-layout.yaml")
+}
+
+const VIEW: &str = "drawnwLayout: \"0.3.0\"\nsource: network.drawnw.yaml\nkind: diagram\ntitle: T\nlayout:\n  - { device: hq-rt01, row: 0, column: 0 }\n  - { device: hq-rt99, row: 0, column: 1 }\n";
+
+#[test]
+fn views_are_matched_with_their_source() {
+    let f = view_folder("matched", VIEW, true);
+    let (code, stdout, stderr) = run(&["--lang".as_ref(), "en".as_ref(), f.as_os_str()]);
+    assert_eq!(code, 0, "{stdout}{stderr}");
+    assert!(
+        stdout.contains("warning[LW-2]: device: hq-rt99 is not in the drawnw file"),
+        "{stdout}"
+    );
+    assert!(stderr.contains("0 error(s), 1 warning(s)"), "{stderr}");
+}
+
+#[test]
+fn views_without_their_source_are_checked_alone() {
+    let f = view_folder("alone", &VIEW.replace("title: T\n", ""), false);
+    let (code, stdout, stderr) = run(&["--lang".as_ref(), "en".as_ref(), f.as_os_str()]);
+    assert_eq!(code, 1);
+    assert!(stdout.contains("error[SCHEMA]"), "{stdout}");
+    assert!(!stdout.contains("LW-2"), "{stdout}");
+    assert!(
+        stderr.contains("the cells are not matched with the drawnw file"),
+        "{stderr}"
+    );
+}
+
+#[test]
+fn prints_the_layout_schema() {
+    let (code, stdout, _) = run(&["--print-layout-schema".as_ref()]);
+    assert_eq!(code, 0);
+    let v: serde_json::Value = serde_json::from_str(&stdout).unwrap();
+    assert_eq!(v["title"], "drawnw-layout");
+}

@@ -7,7 +7,7 @@ rust-version.workspace = true
 license.workspace = true
 
 [dependencies]
-drawnw-syntax = { version = "0.3.1", path = "../drawnw-syntax" }
+drawnw-syntax = { version = "0.3.2", path = "../drawnw-syntax" }
 saphyr-parser = "0.4.1"
 serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1.0.157"
