@@ -10,6 +10,7 @@ drawnw を扱うツールや各言語の SDK は、ここの実装をバイン�
   Windows / macOS / Linux のネイティブ CLI、WASI、ブラウザ / Node.js (wasm-bindgen) で動く
 - **drawnw-edit**: drawnw ファイルの文字列を、JSON Pointer で指した値ごとに書き換える (`applyEdits`)。
   書き換えた値の文字だけを変え、それ以外のコメント・空行・並び順・書式は残す
+- **drawnw-model**: 事実の読み方 (ID の索引、IP アドレスとネットワーク)。検査と図 (BUS図の接続線) が同じ読み方をするよう、ここにまとめる
 
 旧リポジトリ名は `drawnw-checker` (GitHub 上の旧 URL はこのリポジトリへリダイレクトされる)。
 
@@ -114,6 +115,8 @@ import { check } from "@drawnw/core";
 | `checkText(src, fileName?, lang?)` | 検査して、CLI と同じ表示の文字列を返す (色なし) |
 | `parse(src, lang?)` | YAML として読み、JSON 値を返す。スキーマは検証しないので、違反を含む内容もそのまま返る。`{ ok, value, hasComments, diagnostics }` (YAML として読めなければ `ok: false`、`value: null`) |
 | `applyEdits(src, edits, lang?)` | `edits` を順に適用した文字列と値を返す。`{ ok, src, value, diagnostics }`。下記 |
+| `taps(facts)` | BUS図の接続線 (layout の spec §4 bus の B-4) を返す: IF と、その IF が `segments` に書いたセグメントの組のうち、IF のアドレスがセグメントの範囲内にあるもの。`[{ interface, segment, addresses }]` (`interface` は IF の JSON Pointer、`addresses` は範囲内のアドレスのホスト部 (H-1〜H-3) を `ipv4`・`ipv6` の順に)。`facts` は `parse` の値。スキーマ違反を含む下書きでも、読めるところだけで判定する |
+| `hostPart(address, network, family)` | IF のアドレス `address` の、ネットワーク `network` の中でのホスト部 (`.1`、`::1`)。範囲内になければ (どちらかが読めなければ) `undefined`。`family` は `"ipv4"` か `"ipv6"` |
 | `schema()` | 埋め込みのスキーマ (JSON) |
 | `version()` | このパッケージのバージョン |
 
@@ -134,6 +137,9 @@ import { check } from "@drawnw/core";
 - 全部か何もしないか: 存在しない場所を指す edit があれば、何も変えずに `ok: false` (`src` は渡した文字列のまま、`value` は `null`、
   `diagnostics` にルール ID `EDIT` で何番目の edit か)。YAML として読めない文字列も同じく `ok: false` (ルール ID `YAML`)
 - 正しいかどうかは判定しない。スキーマ違反を含む文書も書き換えられる。判定は `check` で行う
+
+`taps` と `hostPart` は、アドレスを `check` と同じに読む (W-2 で正しくないとする値は読めない、W-5 と同じ範囲の判定)。
+そのため、`check` が W-5 (範囲外) を出す IF からは線が出ず、出さない IF からは線が出る。
 
 TypeScript の型:
 
@@ -213,8 +219,10 @@ $ wasmtime run --dir . target/wasm32-wasip1/wasm-release/drawnw-check.wasm netwo
 | クレート | 内容 |
 |---|---|
 | `crates/drawnw-syntax` | YAML の読み込み。YAML 1.2 core schema で値を作り、JSON Pointer → 位置の対応表を持つ。I/O を持たない |
+| `crates/drawnw-model` | 事実の読み方 (ID の索引、IP アドレスとネットワーク、BUS図の接続線)。スキーマ違反を含む下書きからでも読める。I/O を持たない |
 | `crates/drawnw-check` | 検査本体 (スキーマ・整合性チェック・警告・メッセージ)。I/O を持たない (`check(&str) -> Report`) |
-| `crates/drawnw` | 窓口。`drawnw::syntax` と `drawnw::check` として上の 2 つを再公開する。バインディングはここに依存する |
+| `crates/drawnw-edit` | 文字列の書き換え (`applyEdits`)。コメントと書式を残す。I/O を持たない |
+| `crates/drawnw` | 窓口。`drawnw::syntax`・`drawnw::model`・`drawnw::check`・`drawnw::edit` として上のクレートを再公開する。バインディングはここに依存する |
 | `crates/drawnw-cli` | CLI (コマンド名 `drawnw-check`) |
 | `crates/drawnw-wasm` | wasm-bindgen のバインディング |
 

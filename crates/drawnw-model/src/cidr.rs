@@ -1,4 +1,4 @@
-//! Minimal CIDR parsing for the address warnings (W-2〜W-5). No external crates.
+//! CIDR parsing shared by the address warnings (W-2〜W-5) and the host parts of kind bus. No external crates.
 
 use std::fmt;
 use std::net::IpAddr;
@@ -84,7 +84,7 @@ impl fmt::Display for Cidr {
     }
 }
 
-fn width(ip: IpAddr) -> u8 {
+pub(crate) fn width(ip: IpAddr) -> u8 {
     if ip.is_ipv6() {
         128
     } else {
@@ -92,7 +92,7 @@ fn width(ip: IpAddr) -> u8 {
     }
 }
 
-fn to_bits(ip: IpAddr) -> u128 {
+pub(crate) fn to_bits(ip: IpAddr) -> u128 {
     match ip {
         IpAddr::V4(a) => u32::from(a).into(),
         IpAddr::V6(a) => u128::from(a),

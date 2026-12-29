@@ -1,9 +1,9 @@
 //! Validator for [drawnw](https://github.com/drawnw/spec) files.
 //!
 //! Pipeline: YAML (with positions) → JSON Schema → typed model → semantic rules (`docs/spec.md`).
+//! Addresses are read with `drawnw-model`, as drawing reads them.
 //! The crate performs no I/O, so the same code runs natively, on WASI and in the browser.
 
-mod cidr;
 pub mod diag;
 pub mod i18n;
 mod model;

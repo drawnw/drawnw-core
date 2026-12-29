@@ -8,10 +8,10 @@ use std::collections::HashMap;
 
 use drawnw_syntax::{escape, SpanMap};
 
-use crate::cidr::{self, Cidr};
 use crate::diag::{rule, Diagnostic};
 use crate::i18n::{Kind, Msg};
 use crate::model::{Doc, Endpoint, LinkType};
+use drawnw_model::cidr::{self, Cidr};
 
 struct Ctx<'a> {
     spans: &'a SpanMap,
