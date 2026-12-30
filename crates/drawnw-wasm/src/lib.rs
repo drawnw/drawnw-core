@@ -7,6 +7,7 @@
 //! const parsed = parse(yamlText, "ja");   // { ok, value, hasComments, diagnostics: [...] }
 //! const edited = applyEdits(yamlText, [{ op: "set", pointer: "/network/name", value: "本社" }], "ja");
 //! // { ok, src, value, diagnostics: [...] }
+//! const lines = taps(parsed.value);          // [{ interface, segment, addresses }]
 //! console.log(checkText(yamlText, "net.yaml", "en"));
 //! ```
 
@@ -44,6 +45,15 @@ export type Edit =
   | { op: "set"; pointer: string; value: unknown }
   | { op: "insert"; pointer: string; value: unknown }
   | { op: "remove"; pointer: string };
+/** An interface in a segment it names, with its addresses in that segment's network (kind bus, B-4). */
+export interface Tap {
+  /** JSON Pointer to the interface, such as "/devices/0/interfaces/1" */
+  interface: string;
+  /** The segment's ID */
+  segment: string;
+  /** Host parts (".1", "::1"; H-1〜H-3) of the addresses in the network: ipv4, then ipv6. Never empty */
+  addresses: string[];
+}
 export interface ApplyEditsResult {
   /** true if every edit was applied; when false, nothing was */
   ok: boolean;
@@ -174,6 +184,28 @@ pub fn apply_edits(
         },
     };
     to_js(&result)
+}
+
+/// Every interface and segment it names whose network holds one of its addresses: the lines
+/// of kind bus. `facts` is a drawnw document as plain values (from `parse`), a draft too.
+/// Addresses are read as `check` reads them (W-2, W-5).
+#[wasm_bindgen(unchecked_return_type = "Tap[]")]
+pub fn taps(
+    #[wasm_bindgen(unchecked_param_type = "unknown")] facts: JsValue,
+) -> Result<JsValue, JsError> {
+    let facts: serde_json::Value = serde_wasm_bindgen::from_value(facts).unwrap_or_default();
+    to_js(&drawnw::model::facts::taps(&facts))
+}
+
+/// The host part (".1", "::1") of an interface address in a segment's network, or `undefined`
+/// when it is not in the network (or either cannot be read). `family` is "ipv4" or "ipv6".
+#[wasm_bindgen(js_name = hostPart)]
+pub fn host_part(
+    address: &str,
+    network: &str,
+    #[wasm_bindgen(unchecked_param_type = "\"ipv4\" | \"ipv6\"")] family: &str,
+) -> Option<String> {
+    drawnw::model::address::host(address, network, family == "ipv6")
 }
 
 /// Same as `check`, but returns the human-readable text produced by the CLI (no colors).

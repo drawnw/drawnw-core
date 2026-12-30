@@ -2,6 +2,7 @@
 resolver = "2"
 members = [
     "crates/drawnw-syntax",
+    "crates/drawnw-model",
     "crates/drawnw-check",
     "crates/drawnw-edit",
     "crates/drawnw",

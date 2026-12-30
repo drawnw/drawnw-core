@@ -45,6 +45,16 @@ export function run(w) {
   assert.equal(w.applyEdits("a: &x 1\n", []).diagnostics[0].rule, "YAML");
   assert.throws(() => w.applyEdits(src, [{ op: "move", pointer: "/a" }]));
 
+  const facts = {
+    segments: [{ id: "s", ipv4: "10.0.1.0/24", ipv6: "2001:db8:1::/64" }],
+    devices: [{ id: "d", interfaces: [{ id: "p", ipv4: "10.0.1.5/24", ipv6: "2001:db8:2::1", segments: ["s"] }, { id: "q", ipv4: "10.0.1.01", segments: ["s"] }] }],
+  };
+  assert.deepEqual(w.taps(facts), [{ interface: "/devices/0/interfaces/0", segment: "s", addresses: [".5"] }]);
+  assert.deepEqual(w.taps(null), []);
+  assert.equal(w.hostPart("10.0.10.1", "10.0.0.0/16", "ipv4"), ".10.1");
+  assert.equal(w.hostPart("2001:db8:10::1", "2001:db8:10::/64", "ipv6"), "::1");
+  assert.equal(w.hostPart("10.0.0.1/99", "10.0.0.0/24", "ipv4"), undefined);
+
   const broken = w.parse("a: 1\na: 2\n", "ja");
   assert.equal(broken.ok, false);
   assert.equal(broken.value, null);

@@ -7,6 +7,7 @@ rust-version.workspace = true
 license.workspace = true
 
 [dependencies]
+drawnw-model = { version = "0.3.1", path = "../drawnw-model" }
 drawnw-syntax = { version = "0.3.1", path = "../drawnw-syntax" }
 jsonschema = { version = "0.66.0", default-features = false }
 serde = { version = "1.0.230", features = ["derive"] }
