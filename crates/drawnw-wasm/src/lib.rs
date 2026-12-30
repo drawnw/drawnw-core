@@ -8,6 +8,7 @@
 //! const edited = applyEdits(yamlText, [{ op: "set", pointer: "/network/name", value: "本社" }], "ja");
 //! // { ok, src, value, diagnostics: [...] }
 //! const lines = taps(parsed.value);          // [{ interface, segment, addresses }]
+//! const view = checkLayout(viewText, yamlText, "ja"); // like check, for a drawnw-layout file
 //! console.log(checkText(yamlText, "net.yaml", "en"));
 //! ```
 
@@ -21,7 +22,7 @@ const TS_TYPES: &str = r#"
 export interface Pos { line: number; column: number }
 export interface Span { start: Pos; end: Pos }
 export interface Diagnostic {
-  /** "YAML" | "SCHEMA" | spec.md rule ID such as "R-1" | checker warning such as "W-1" */
+  /** "YAML" | "SCHEMA" | spec.md rule ID such as "R-1" | checker warning such as "W-1" (drawnw-layout files: "LW-1") */
   rule: string;
   severity: "error" | "warning";
   /** JSON Pointer to the offending value */
@@ -135,8 +136,9 @@ struct ApplyEditsResult {
     diagnostics: Vec<RenderedDiagnostic>,
 }
 
-/// Applies `edits` to a drawnw document, changing only the edited values: comments and
-/// formatting elsewhere are kept. All or nothing: if one edit cannot be applied, none is.
+/// Applies `edits` to a drawnw document or a drawnw-layout file (told apart by content),
+/// changing only the edited values: comments and formatting elsewhere are kept.
+/// All or nothing: if one edit cannot be applied, none is.
 #[wasm_bindgen(js_name = applyEdits, unchecked_return_type = "ApplyEditsResult")]
 pub fn apply_edits(
     src: &str,
@@ -146,7 +148,7 @@ pub fn apply_edits(
     let edits: Vec<Edit> =
         serde_wasm_bindgen::from_value(edits).map_err(|e| JsError::new(&format!("edits: {e}")))?;
     let lang = lang_of(lang);
-    let result = match drawnw::edit::apply_edits(src, &edits) {
+    let result = match drawnw::apply_edits(src, &edits) {
         Ok(applied) => ApplyEditsResult {
             ok: true,
             src: applied.src,
@@ -184,6 +186,23 @@ pub fn apply_edits(
         },
     };
     to_js(&result)
+}
+
+/// Checks a drawnw-layout file (a view): its schema, and given `facts` (the text of the drawnw
+/// file it views), its cells against the facts (warnings LW-1, LW-2).
+#[wasm_bindgen(js_name = checkLayout, unchecked_return_type = "CheckResult")]
+pub fn check_layout(
+    src: &str,
+    facts: Option<String>,
+    lang: Option<String>,
+) -> Result<JsValue, JsError> {
+    let report = drawnw::check::check_layout(src, facts.as_deref());
+    to_js(&CheckResult {
+        ok: report.is_ok(),
+        error_count: report.error_count(),
+        warning_count: report.warning_count(),
+        diagnostics: report.to_rendered(lang_of(lang)),
+    })
 }
 
 /// Every interface and segment it names whose network holds one of its addresses: the lines
@@ -225,6 +244,12 @@ pub fn check_text(src: &str, file_name: Option<String>, lang: Option<String>) ->
 #[wasm_bindgen]
 pub fn schema() -> Result<JsValue, JsError> {
     to_js(drawnw::check::schema_json())
+}
+
+/// The embedded drawnw-layout JSON Schema as a plain object.
+#[wasm_bindgen(js_name = layoutSchema)]
+pub fn layout_schema() -> Result<JsValue, JsError> {
+    to_js(drawnw::layout::schema_json())
 }
 
 /// Version of this checker.

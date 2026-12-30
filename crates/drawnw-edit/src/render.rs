@@ -342,8 +342,28 @@ pub(crate) fn quoted(s: &str) -> String {
     out
 }
 
+/// Whether `s` may be written plain by the YAML 1.2 grammar (ns-plain-first, ns-plain-safe):
+/// it starts with no indicator (`?`, `:` and `-` only before a safe character), and inside a flow
+/// collection holds no flow indicator. Reading back alone does not tell: some parsers accept
+/// more than the grammar does (`{ area: ? }`), and others do not.
+fn plain_allowed(s: &str, ctx: Ctx) -> bool {
+    const FLOW: [char; 5] = [',', '[', ']', '{', '}'];
+    let mut chars = s.chars();
+    let Some(first) = chars.next() else {
+        return false;
+    };
+    let safe = |c: char| !(c.is_whitespace() || ctx == Ctx::Flow && FLOW.contains(&c));
+    let first_ok = match first {
+        '?' | ':' | '-' => chars.next().is_some_and(safe),
+        ',' | '[' | ']' | '{' | '}' | '#' | '&' | '*' | '!' | '|' | '>' | '\'' | '"' | '%'
+        | '@' | '`' => false,
+        _ => true,
+    };
+    first_ok && !(ctx == Ctx::Flow && s.contains(FLOW))
+}
+
 fn plain_reads_back(s: &str, ctx: Ctx) -> bool {
-    if s.is_empty() || s.contains(['\n', '\r', '\t']) || s.trim() != s {
+    if s.is_empty() || s.contains(['\n', '\r', '\t']) || s.trim() != s || !plain_allowed(s, ctx) {
         return false;
     }
     let probe = match ctx {
@@ -516,6 +536,29 @@ mod tests {
             item_lines(&v, &LINK, false, 2).join("\n"),
             "  - type: cable\n    endpoints:\n      - { device: r1, interface: ge0 }\n      - { unknown: true }"
         );
+    }
+
+    #[test]
+    fn indicators_are_quoted_where_the_grammar_wants_it() {
+        for (text, ctx, want) in [
+            ("?", Ctx::Flow, "\"?\""),
+            ("?", Ctx::Block, "\"?\""),
+            ("-", Ctx::Block, "\"-\""),
+            (":", Ctx::Flow, "\":\""),
+            ("? x", Ctx::Block, "\"? x\""),
+            ("?x", Ctx::Block, "?x"),
+            ("-x", Ctx::Flow, "-x"),
+            ("-[", Ctx::Flow, "\"-[\""),
+            ("a,b", Ctx::Flow, "\"a,b\""),
+            ("a,b", Ctx::Block, "a,b"),
+            ("x]", Ctx::Flow, "\"x]\""),
+            ("@home", Ctx::Block, "\"@home\""),
+            ("%x", Ctx::Block, "\"%x\""),
+            ("ge0/1", Ctx::Flow, "ge0/1"),
+            ("本社", Ctx::Flow, "本社"),
+        ] {
+            assert_eq!(string(text, ctx), want, "{text} {ctx:?}");
+        }
     }
 
     #[test]

@@ -55,6 +55,22 @@ export function run(w) {
   assert.equal(w.hostPart("2001:db8:10::1", "2001:db8:10::/64", "ipv6"), "::1");
   assert.equal(w.hostPart("10.0.0.1/99", "10.0.0.0/24", "ipv4"), undefined);
 
+  const view = 'drawnwLayout: "0.3.0"\nsource: n.yaml\nkind: diagram\ntitle: T\nlayout:\n  # a comment\n  - { device: d, row: 0, column: 0 }\n';
+  const viewFacts = 'drawnw: "0.3.0"\nnetwork: { id: n }\ndevices:\n  - { id: d, area: a }\n';
+  assert.deepEqual(w.checkLayout(view, viewFacts, "en"), { ok: true, errorCount: 0, warningCount: 0, diagnostics: [] });
+  const unmatched = w.checkLayout(view, 'drawnw: "0.3.0"\nnetwork: { id: n }\n', "ja");
+  assert.equal(unmatched.ok, true);
+  assert.equal(unmatched.diagnostics[0].rule, "LW-2");
+  assert.equal(unmatched.diagnostics[0].pointer, "/layout/0");
+  assert.equal(w.checkLayout(view).warningCount, 0);
+  assert.equal(w.checkLayout('drawnwLayout: "0.3.0"\n').diagnostics[0].rule, "SCHEMA");
+  assert.equal(w.layoutSchema().title, "drawnw-layout");
+  const moved = w.applyEdits(view, [{ op: "insert", pointer: "/layout/-", value: { column: 1, row: 0, device: "e" } }, { op: "set", pointer: "/show", value: { segments: ["s"] } }]);
+  assert.equal(
+    moved.src,
+    'drawnwLayout: "0.3.0"\nsource: n.yaml\nkind: diagram\ntitle: T\nshow:\n  segments: [ s ]\nlayout:\n  # a comment\n  - { device: d, row: 0, column: 0 }\n  - { device: e, row: 0, column: 1 }\n',
+  );
+
   const broken = w.parse("a: 1\na: 2\n", "ja");
   assert.equal(broken.ok, false);
   assert.equal(broken.value, null);

@@ -1,6 +1,7 @@
 // Type-checked with moduleResolution "nodenext": the "node" condition (no init).
-import { applyEdits, check, hostPart, parse, taps, type ApplyEditsResult, type CheckResult, type Edit, type ParseResult, type Tap } from "@drawnw/core";
+import { applyEdits, check, checkLayout, hostPart, layoutSchema, parse, taps, type ApplyEditsResult, type CheckResult, type Edit, type ParseResult, type Tap } from "@drawnw/core";
 import type { DrawnwDocument } from "@drawnw/core/types";
+import type { DrawnwLayoutDocument } from "@drawnw/core/layout/types";
 
 const r: CheckResult = check("drawnw: '0.3.0'", "en");
 const p: ParseResult = parse("drawnw: '0.3.0'");
@@ -12,3 +13,6 @@ console.log(a.ok, a.src, a.value);
 const t: Tap[] = taps(p.value);
 const h: string | undefined = hostPart("10.0.0.1", "10.0.0.0/24", "ipv4");
 console.log(t[0]?.addresses, h);
+const v = parse("drawnwLayout: '0.3.0'").value as DrawnwLayoutDocument;
+const c: CheckResult = checkLayout("drawnwLayout: '0.3.0'", "drawnw: '0.3.0'", "ja");
+console.log(v.title, v.layout?.[0]?.row, c.ok, checkLayout("x").ok, layoutSchema());
