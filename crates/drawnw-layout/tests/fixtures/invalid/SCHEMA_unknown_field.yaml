@@ -1,0 +1,7 @@
+# expect: SCHEMA, SCHEMA
+# 知らない項目、kind の値
+drawnwLayout: "0.3.0"
+source: network.drawnw.yaml
+kind: map
+title: T
+color: red

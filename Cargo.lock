@@ -204,6 +204,7 @@ dependencies = [
 name = "drawnw-check"
 version = "0.3.1"
 dependencies = [
+ "drawnw-layout",
  "drawnw-model",
  "drawnw-syntax",
  "jsonschema",
@@ -231,6 +232,16 @@ dependencies = [
  "drawnw-syntax",
  "saphyr-parser",
  "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "drawnw-layout"
+version = "0.3.1"
+dependencies = [
+ "drawnw-edit",
+ "drawnw-model",
+ "drawnw-syntax",
  "serde_json",
 ]
 

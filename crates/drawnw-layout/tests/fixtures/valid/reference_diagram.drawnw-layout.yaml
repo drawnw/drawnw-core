@@ -1,0 +1,22 @@
+drawnwLayout: "0.3.0"
+source: network.drawnw.yaml
+kind: diagram
+title: 本社 物理構成図
+show:
+  include: { areas: [hq] }
+  exclude: { roles: [client] }
+  segments: [hq-staff]
+  links: [cable, carrier]
+layout:
+  # 最上位
+  - { area: hq, row: 0, column: 0 }
+  # 本社の中: 1F の下に 3F
+  - { area: hq-1f, row: 0, column: 0 }
+  - { area: hq-3f, row: 1, column: 0 }
+  # 本社 1F の中
+  - { device: hq-rt01, row: 0, column: 0 }
+  - { device: hq-core01, row: 1, column: 0 }
+  # 本社 3F の中: フロアスイッチの下に ? と ×
+  - { device: hq-floor01, row: 0, column: 0 }
+  - { unknown: { device: hq-floor01, interface: port24 }, row: 1, column: 0 }
+  - { none: { device: hq-floor01, interface: port23 }, row: 1, column: 1 }

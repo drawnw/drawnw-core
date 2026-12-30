@@ -1,0 +1,10 @@
+# show の中の存在しない ID は警告しない (S-6)
+drawnwLayout: "0.3.0"
+source: network.drawnw.yaml
+kind: diagram
+title: T
+show:
+  include: { areas: [nowhere], devices: [hq-rt99] }
+  segments: [none]
+layout:
+  - { device: hq-rt01, row: 0, column: 0 }

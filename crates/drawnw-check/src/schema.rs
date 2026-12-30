@@ -1,4 +1,5 @@
-//! JSON Schema validation against the embedded `drawnw.schema.yaml`.
+//! JSON Schema validation against the embedded schemas: `drawnw.schema.yaml` for drawnw files,
+//! `drawnw-layout.schema.yaml` (from `drawnw-layout`) for drawnw-layout files.
 
 use std::sync::OnceLock;
 
@@ -23,26 +24,60 @@ pub fn schema_json() -> &'static Value {
     })
 }
 
-/// The version line the schema accepts (`"0.3"`), from the pattern of `drawnw`
-/// (`^0\.3\.(0|[1-9][0-9]*)$`: every `0.3.x`, README of the spec).
-pub fn version_line() -> &'static str {
-    static LINE: OnceLock<String> = OnceLock::new();
-    LINE.get_or_init(|| {
-        let pattern = schema_json()["properties"]["drawnw"]["pattern"]
+/// A schema, compiled, with what its messages need.
+pub(crate) struct Schema {
+    validator: Validator,
+    /// The key holding the version (`drawnw`, `drawnwLayout`).
+    version_key: &'static str,
+    /// The version line the schema accepts (`"0.3"`), from the pattern of the version
+    /// (`^0\.3\.(0|[1-9][0-9]*)$`: every `0.3.x`, README of the spec).
+    line: String,
+    /// Pointers to a value whose `oneOf` failed, and the message saying what it should be.
+    one_of: fn(&str) -> Option<Msg>,
+}
+
+impl Schema {
+    fn new(json: &Value, version_key: &'static str, one_of: fn(&str) -> Option<Msg>) -> Schema {
+        let pattern = json["properties"][version_key]["pattern"]
             .as_str()
             .expect("the schema gives the version as a pattern");
         let line = pattern
             .strip_prefix('^')
             .and_then(|p| p.split_once("\\.(").map(|(line, _)| line))
-            .expect("the version pattern is ^XX\\.YY\\.(…)$");
-        line.replace("\\.", ".")
+            .expect("the version pattern is ^XX\\.YY\\.(…)$")
+            .replace("\\.", ".");
+        Schema {
+            validator: jsonschema::validator_for(json).expect("embedded schema must compile"),
+            version_key,
+            line,
+            one_of,
+        }
+    }
+}
+
+/// The drawnw file's schema.
+pub(crate) fn drawnw() -> &'static Schema {
+    static SCHEMA: OnceLock<Schema> = OnceLock::new();
+    SCHEMA.get_or_init(|| {
+        Schema::new(schema_json(), "drawnw", |ptr| {
+            let parts: Vec<&str> = ptr.split('/').collect();
+            matches!(parts.as_slice(), ["", "links", _, "endpoints", _]).then_some(Msg::BadEndpoint)
+        })
     })
 }
 
-fn validator() -> &'static Validator {
-    static VALIDATOR: OnceLock<Validator> = OnceLock::new();
-    VALIDATOR.get_or_init(|| {
-        jsonschema::validator_for(schema_json()).expect("embedded schema must compile")
+/// The drawnw-layout file's schema.
+pub(crate) fn layout() -> &'static Schema {
+    static SCHEMA: OnceLock<Schema> = OnceLock::new();
+    SCHEMA.get_or_init(|| {
+        Schema::new(
+            drawnw_layout::schema_json(),
+            drawnw_layout::VERSION_KEY,
+            |ptr| {
+                let parts: Vec<&str> = ptr.split('/').collect();
+                matches!(parts.as_slice(), ["", "layout", _]).then_some(Msg::BadCell)
+            },
+        )
     })
 }
 
@@ -58,14 +93,10 @@ fn json_type_of(v: &Value) -> &'static str {
     }
 }
 
-fn is_endpoint_pointer(ptr: &str) -> bool {
-    let parts: Vec<&str> = ptr.split('/').collect();
-    matches!(parts.as_slice(), ["", "links", _, "endpoints", _])
-}
-
-/// Validates `value` and appends one diagnostic per violation.
-pub fn validate(value: &Value, spans: &SpanMap, out: &mut Vec<Diagnostic>) {
-    for err in validator().iter_errors(value) {
+/// Validates `value` against `schema` and appends one diagnostic per violation.
+pub(crate) fn validate(schema: &Schema, value: &Value, spans: &SpanMap, out: &mut Vec<Diagnostic>) {
+    let version = format!("/{}", schema.version_key);
+    for err in schema.validator.iter_errors(value) {
         let ptr = err.instance_path().as_str().to_string();
         let mut push = |ptr: String, msg: Msg, on_key: bool| {
             let mut d = Diagnostic::error(rule::SCHEMA, ptr, msg);
@@ -101,10 +132,10 @@ pub fn validate(value: &Value, spans: &SpanMap, out: &mut Vec<Diagnostic>) {
                     TypeKind::Multiple(set) => set.iter().map(|t| t.to_string()).collect(),
                 };
                 let actual = value.pointer(&ptr).map_or("null", json_type_of);
-                let msg = if ptr == "/drawnw" && matches!(actual, "integer" | "number") {
+                let msg = if ptr == version && matches!(actual, "integer" | "number") {
                     // `drawnw: 0.3` without quotes is read as a number.
                     Msg::VersionNotString {
-                        expected: format!("\"{}.0\"", version_line()),
+                        expected: format!("\"{}.0\"", schema.line),
                     }
                 } else {
                     Msg::WrongType { expected, actual }
@@ -128,10 +159,10 @@ pub fn validate(value: &Value, spans: &SpanMap, out: &mut Vec<Diagnostic>) {
                 },
                 false,
             ),
-            ValidationErrorKind::Pattern { .. } if ptr == "/drawnw" => push(
+            ValidationErrorKind::Pattern { .. } if ptr == version => push(
                 ptr,
                 Msg::UnsupportedVersion {
-                    line: version_line().to_string(),
+                    line: schema.line.clone(),
                 },
                 false,
             ),
@@ -158,9 +189,10 @@ pub fn validate(value: &Value, spans: &SpanMap, out: &mut Vec<Diagnostic>) {
             ),
             ValidationErrorKind::OneOfNotValid { .. }
             | ValidationErrorKind::OneOfMultipleValid { .. }
-                if is_endpoint_pointer(&ptr) =>
+                if (schema.one_of)(&ptr).is_some() =>
             {
-                push(ptr, Msg::BadEndpoint, false)
+                let msg = (schema.one_of)(&ptr).unwrap_or(Msg::BadEndpoint);
+                push(ptr, msg, false)
             }
             _ => push(
                 ptr,

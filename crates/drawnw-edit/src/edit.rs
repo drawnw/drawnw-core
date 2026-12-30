@@ -28,8 +28,8 @@ pub(crate) struct Found<'t> {
     pub node: &'t Node,
     pub slot: Slot,
     pub layout: Layout,
-    /// The node is the root's `drawnw` (the version, always quoted).
-    pub version: bool,
+    /// A string here is always written quoted (a version: [`crate::Shape::quoted`]).
+    pub quoted: bool,
 }
 
 /// The node at `tokens`, if it is written in the text.
@@ -42,9 +42,9 @@ pub(crate) fn find<'t>(
         node: root,
         slot: Slot::Root,
         layout: root_layout,
-        version: false,
+        quoted: false,
     };
-    for (depth, t) in tokens.iter().enumerate() {
+    for t in tokens {
         let parent_flow = found.node.is_flow();
         found = match &found.node.kind {
             Kind::Map { entries, .. } => {
@@ -60,9 +60,7 @@ pub(crate) fn find<'t>(
                         }
                     },
                     layout: found.layout.key(t),
-                    version: depth == 0
-                        && t == "drawnw"
-                        && matches!(root_layout, Layout::Map(s) if std::ptr::eq(s, &render::DRAWNW)),
+                    quoted: matches!(found.layout, Layout::Map(s) if s.quoted.contains(&t.as_str())),
                 }
             }
             Kind::Seq { items, .. } => {
@@ -75,7 +73,7 @@ pub(crate) fn find<'t>(
                         _ => Slot::Flow,
                     },
                     layout: found.layout.item(),
-                    version: false,
+                    quoted: false,
                 }
             }
             Kind::Scalar => return None,
@@ -137,7 +135,7 @@ pub(crate) fn replace(c: &[char], found: &Found, v: &Value) -> Option<Vec<char>>
         }
         Slot::Entry { colon, key_start } => {
             let col = column(c, key_start);
-            let written = if found.version && v.is_string() {
+            let written = if found.quoted && v.is_string() {
                 Written::Inline(render::quoted(v.as_str().unwrap_or_default()))
             } else {
                 render::value(v, found.layout, col)

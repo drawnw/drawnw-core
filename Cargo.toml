@@ -5,6 +5,7 @@ members = [
     "crates/drawnw-model",
     "crates/drawnw-check",
     "crates/drawnw-edit",
+    "crates/drawnw-layout",
     "crates/drawnw",
     "crates/drawnw-cli",
     "crates/drawnw-wasm",

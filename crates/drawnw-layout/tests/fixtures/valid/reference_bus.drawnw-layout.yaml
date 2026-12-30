@@ -1,0 +1,11 @@
+drawnwLayout: "0.3.0"
+source: network.drawnw.yaml
+kind: bus
+title: 本社 BUS図
+show:
+  segments: [hq-staff, hq-guest]
+layout:
+  - { device: hq-rt01, row: 0, column: 0 }
+  - { segment: hq-staff, row: 1, column: 0 }
+  - { device: hq-core01, row: 2, column: 0 }
+  - { segment: hq-guest, row: 3, column: 0 }

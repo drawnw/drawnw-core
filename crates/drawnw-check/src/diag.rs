@@ -58,6 +58,10 @@ pub mod rule {
     pub const W6: &str = "W-6";
     /// Warning: a cable connects two interfaces of the same device.
     pub const W7: &str = "W-7";
+    /// Warning (drawnw-layout file): a second cell of the same element (layout spec P-1).
+    pub const LW1: &str = drawnw_layout::matching::LW1;
+    /// Warning (drawnw-layout file): a cell of an element the drawnw file does not have (layout spec P-2).
+    pub const LW2: &str = drawnw_layout::matching::LW2;
 }
 
 #[derive(Clone, Debug)]
