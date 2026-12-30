@@ -5,8 +5,14 @@ use drawnw_layout::SHAPE;
 use drawnw_syntax::load;
 use serde_json::{json, Value};
 
-const DIAGRAM: &str = include_str!("fixtures/valid/reference_diagram.drawnw-layout.yaml");
-const BUS: &str = include_str!("fixtures/valid/reference_bus.drawnw-layout.yaml");
+/// The spec's examples, with LF line ends whatever the checkout's (Windows: CRLF).
+fn diagram() -> String {
+    include_str!("fixtures/valid/reference_diagram.drawnw-layout.yaml").replace("\r\n", "\n")
+}
+
+fn bus() -> String {
+    include_str!("fixtures/valid/reference_bus.drawnw-layout.yaml").replace("\r\n", "\n")
+}
 
 fn edit(src: &str, edits: &[Edit]) -> String {
     apply_edits_with(src, edits, |_| &SHAPE).unwrap().src
@@ -69,7 +75,7 @@ layout:
 #[test]
 fn moves_a_cell_keeping_the_comments() {
     let out = edit(
-        DIAGRAM,
+        &diagram(),
         &[
             set("/layout/4/row", json!(2)),
             Edit::Insert {
@@ -80,7 +86,7 @@ fn moves_a_cell_keeping_the_comments() {
     );
     assert_eq!(
         out,
-        DIAGRAM
+        diagram()
             .replace(
                 "{ device: hq-core01, row: 1, column: 0 }",
                 "{ device: hq-core01, row: 2, column: 0 }"
@@ -116,8 +122,8 @@ fn comment_lines(s: &str) -> Vec<&str> {
 /// comments (in lines of their own, inside `layout`).
 #[test]
 fn every_edit_reads_back_and_keeps_comments() {
-    for src in [DIAGRAM, BUS] {
-        let src = &format!("# top\n{}# bottom\n", src.replace("\r\n", "\n"));
+    for src in [diagram(), bus()] {
+        let src = &format!("# top\n{src}# bottom\n");
         let value = load(src).unwrap().value;
         let mut all = Vec::new();
         pointers(&value, String::new(), &mut all);
