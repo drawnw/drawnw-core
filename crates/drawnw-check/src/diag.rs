@@ -26,10 +26,10 @@ pub mod rule {
     pub const U2: &str = "U-2";
     pub const R1: &str = "R-1";
     pub const R2: &str = "R-2";
+    pub const R3: &str = "R-3";
     pub const R4: &str = "R-4";
     pub const R5: &str = "R-5";
     pub const R6: &str = "R-6";
-    pub const R8: &str = "R-8";
     pub const L1: &str = "L-1";
     pub const L2: &str = "L-2";
     pub const L3: &str = "L-3";

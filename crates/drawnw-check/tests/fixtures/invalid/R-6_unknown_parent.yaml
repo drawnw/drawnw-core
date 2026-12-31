@@ -1,0 +1,7 @@
+# expect: R-6
+# R-6: areas[].parent は areas[].id に存在しなければならない
+drawnw: "0.4.0"
+network: { id: test }
+areas:
+  - { id: hq }
+  - { id: hq-1f, parent: h }  # R-6: エリア h は存在しない (hq の書き間違い)

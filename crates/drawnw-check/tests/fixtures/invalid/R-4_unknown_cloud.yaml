@@ -1,0 +1,14 @@
+# expect: R-4
+# R-4: 端点の cloud は clouds[].id に存在しなければならない
+drawnw: "0.4.0"
+network: { id: test }
+areas:
+  - { id: hq, name: HQ }
+devices:
+  - { id: d, area: hq }
+circuits:
+  - { id: k, provider: P, service: S }
+links:
+  - type: carrier
+    endpoints: [{ device: d, interface: wan }, { cloud: internet }]  # R-4: クラウド internet は存在しない
+    circuit: k

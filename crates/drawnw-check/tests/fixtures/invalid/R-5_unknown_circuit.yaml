@@ -1,5 +1,5 @@
-# expect: R-6
-# R-6: links[].circuit は circuits[].id に存在しなければならない
+# expect: R-5
+# R-5: links[].circuit は circuits[].id に存在しなければならない
 drawnw: "0.4.0"
 network: { id: test }
 areas:
@@ -11,4 +11,4 @@ clouds:
 links:
   - type: carrier
     endpoints: [{ device: d, interface: wan }, { cloud: inet }]
-    circuit: nope  # R-6: 回線 nope は存在しない
+    circuit: nope  # R-5: 回線 nope は存在しない

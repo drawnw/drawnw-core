@@ -1,5 +1,5 @@
-# expect: R-6, R-6
-# 存在しない回線を参照する link は R-6 だけを報告し、P-2 (回線の重複参照) は報告しない
+# expect: R-5, R-5
+# 存在しない回線を参照する link は R-5 だけを報告し、P-2 (回線の重複参照) は報告しない
 # 回線 ID の書き間違いは 1 つの誤りなので、P-2 まで連鎖させないため
 drawnw: "0.4.0"
 network: { id: test }
@@ -12,7 +12,7 @@ clouds:
 links:
   - type: carrier
     endpoints: [{ device: a, interface: p1 }, { cloud: inet }]
-    circuit: ntt-0l  # R-6: 回線 ntt-0l は存在しない
+    circuit: ntt-0l  # R-5: 回線 ntt-0l は存在しない
   - type: carrier
     endpoints: [{ device: a, interface: p2 }, { cloud: inet }]
-    circuit: ntt-0l  # R-6: 同じ回線 ID の重複だが、回線が不明なので P-2 は報告しない
+    circuit: ntt-0l  # R-5: 同じ回線 ID の重複だが、回線が不明なので P-2 は報告しない

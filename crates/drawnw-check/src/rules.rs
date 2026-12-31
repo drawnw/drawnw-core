@@ -132,12 +132,12 @@ pub fn check(doc: &Doc, facts: &serde_json::Value, spans: &SpanMap) -> Vec<Diagn
         doc.segments.iter().map(|s| s.id.as_str()),
     );
 
-    // ---- areas: R-8, A-1 ----
+    // ---- areas: R-6, A-1 ----
     for (ai, area) in doc.areas.iter().enumerate() {
         if let Some(parent) = &area.parent {
             if !areas.contains_key(parent.as_str()) {
                 ctx.emit(
-                    rule::R8,
+                    rule::R6,
                     format!("/areas/{ai}/parent"),
                     Msg::UnknownRef {
                         kind: Kind::Areas,
@@ -300,12 +300,12 @@ pub fn check(doc: &Doc, facts: &serde_json::Value, spans: &SpanMap) -> Vec<Diagn
             &eps[..]
         };
 
-        // R-4 / R-5 / W-1
+        // R-3 / R-4 / W-1
         for (ei, ep) in distinct.iter().enumerate() {
             match ep {
                 Endpoint::Device { device, interface } => match devices.get(device.as_str()) {
                     None => ctx.emit(
-                        rule::R4,
+                        rule::R3,
                         format!("{base}/endpoints/{ei}/device"),
                         Msg::UnknownRef {
                             kind: Kind::Devices,
@@ -329,7 +329,7 @@ pub fn check(doc: &Doc, facts: &serde_json::Value, spans: &SpanMap) -> Vec<Diagn
                     }
                 },
                 Endpoint::Cloud { cloud } if !clouds.contains_key(cloud.as_str()) => ctx.emit(
-                    rule::R5,
+                    rule::R4,
                     format!("{base}/endpoints/{ei}/cloud"),
                     Msg::UnknownRef {
                         kind: Kind::Clouds,
@@ -404,7 +404,7 @@ pub fn check(doc: &Doc, facts: &serde_json::Value, spans: &SpanMap) -> Vec<Diagn
         }
 
         // W-7: a cable between two ports of one known device (the same port is L-1).
-        // Skipped when the device is unknown (R-4) so that one mistake does not cascade.
+        // Skipped when the device is unknown (R-3) so that one mistake does not cascade.
         if ty == LinkType::Cable {
             if let (
                 Endpoint::Device {
@@ -427,7 +427,7 @@ pub fn check(doc: &Doc, facts: &serde_json::Value, spans: &SpanMap) -> Vec<Diagn
             }
         }
 
-        // F-1 / R-6 / P-2 / W-6
+        // F-1 / R-5 / P-2 / W-6
         match (ty, &link.circuit) {
             (LinkType::Carrier, None) => {
                 ctx.emit(rule::F1, format!("{base}/type"), Msg::CarrierMissingCircuit)
@@ -441,7 +441,7 @@ pub fn check(doc: &Doc, facts: &serde_json::Value, spans: &SpanMap) -> Vec<Diagn
                             Msg::DecommissionedCircuit { circuit: c.clone() },
                         );
                     }
-                    // P-2 (only known circuits; an unknown one is R-6's job)
+                    // P-2 (only known circuits; an unknown one is R-5's job)
                     if let Some(&first_link) = used_circuits.get(c.as_str()) {
                         ctx.emit(
                             rule::P2,
@@ -456,7 +456,7 @@ pub fn check(doc: &Doc, facts: &serde_json::Value, spans: &SpanMap) -> Vec<Diagn
                     }
                 } else {
                     ctx.emit(
-                        rule::R6,
+                        rule::R5,
                         format!("{base}/circuit"),
                         Msg::UnknownRef {
                             kind: Kind::Circuits,
@@ -503,7 +503,7 @@ pub fn check(doc: &Doc, facts: &serde_json::Value, spans: &SpanMap) -> Vec<Diagn
             ctx.emit(rule::F3, format!("{base}/speed"), Msg::SpeedWithNone);
         }
 
-        // P-1 (wireless is exempt; same-link reuse is L-1's job, unknown devices R-4's)
+        // P-1 (wireless is exempt; same-link reuse is L-1's job, unknown devices R-3's)
         if ty != LinkType::Wireless {
             for (ei, ep) in distinct.iter().enumerate() {
                 let Endpoint::Device { device, interface } = ep else {

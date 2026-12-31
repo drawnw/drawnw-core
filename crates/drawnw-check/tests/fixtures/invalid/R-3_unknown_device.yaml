@@ -1,0 +1,11 @@
+# expect: R-3
+# R-3: 端点の device は devices[].id に存在しなければならない
+drawnw: "0.4.0"
+network: { id: test }
+areas:
+  - { id: hq, name: HQ }
+devices:
+  - { id: d, area: hq }
+links:
+  - type: cable
+    endpoints: [{ device: d, interface: p1 }, { device: ghost, interface: p1 }]  # R-3: 機器 ghost は存在しない
