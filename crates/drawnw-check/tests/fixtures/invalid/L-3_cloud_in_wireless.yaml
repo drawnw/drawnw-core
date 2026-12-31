@@ -1,6 +1,6 @@
 # expect: L-3
 # L-3: wireless の端点は両側とも機器の IF でなければならない
-drawnw: "0.3.0"
+drawnw: "0.4.0"
 network: { id: test }
 areas:
   - { id: hq, name: HQ }

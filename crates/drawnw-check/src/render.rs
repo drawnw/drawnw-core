@@ -185,7 +185,7 @@ mod tests {
     #[test]
     fn location_matches_the_shown_line() {
         // Lone `\r` line breaks: the error is on line 2.
-        let src = "drawnw: \"0.3.0\"\rnetwork: 1\r";
+        let src = "drawnw: \"0.4.0\"\rnetwork: 1\r";
         let out = report(&crate::check(src), src, "f", Lang::En, Style::default());
         assert!(out.contains("--> f:2:10"), "{out}");
         assert!(out.contains("2 | network: 1"), "{out}");

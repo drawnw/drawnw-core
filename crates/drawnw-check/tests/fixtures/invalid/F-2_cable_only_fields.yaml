@@ -1,6 +1,6 @@
 # expect: F-2, F-2, F-2, F-2
 # F-2: label / speed / media は cable でのみ指定できる。項目ごとに 1 件ずつ報告する
-drawnw: "0.3.0"
+drawnw: "0.4.0"
 network: { id: test }
 areas:
   - { id: hq, name: HQ }

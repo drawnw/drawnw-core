@@ -1,6 +1,6 @@
 # expect: L-5
 # L-5: cable でも、両方の端点を接続先なしにはできない (L-1 の同一端点としては報告しない)
-drawnw: "0.3.0"
+drawnw: "0.4.0"
 network: { id: test }
 links:
   - type: cable

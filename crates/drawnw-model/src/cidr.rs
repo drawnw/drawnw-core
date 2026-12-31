@@ -1,4 +1,4 @@
-//! CIDR parsing shared by the address warnings (W-2〜W-5) and the host parts of kind bus. No external crates.
+//! CIDR parsing shared by the address warnings (W-2〜W-5, W-8) and the host parts of kind bus. No external crates.
 
 use std::fmt;
 use std::net::IpAddr;

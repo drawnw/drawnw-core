@@ -1,8 +1,0 @@
-# expect: L-1, R-4
-# 両端がまったく同じ端点 (L-1) で、その機器が存在しないときは、R-4 を 1 件だけ報告する
-# 同じ端点を 2 回書いても、存在しない機器は 1 つなので、同じエラーを 2 件出さないため
-drawnw: "0.3.0"
-network: { id: test }
-links:
-  - type: cable
-    endpoints: [{ device: g, interface: p1 }, { device: g, interface: p1 }]  # L-1: 両端が同じ / R-4: 機器 g は存在しない (1 件だけ)

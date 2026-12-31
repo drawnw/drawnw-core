@@ -46,7 +46,16 @@ export type Edit =
   | { op: "set"; pointer: string; value: unknown }
   | { op: "insert"; pointer: string; value: unknown }
   | { op: "remove"; pointer: string };
-/** An interface in a segment it names, with its addresses in that segment's network (kind bus, B-4). */
+/** Which segment an interface with an address belongs to (drawnw spec.md §7). */
+export interface Membership {
+  /** JSON Pointer to the interface, such as "/devices/0/interfaces/1" */
+  interface: string;
+  /** The segment it belongs to: the one candidate. Absent with no candidate or several */
+  segment?: string;
+  /** The segments whose network holds one of its addresses (ipv4's, then ipv6's) */
+  candidates: string[];
+}
+/** An interface that belongs to a segment, with its addresses there: a line of kind bus (B-4). */
 export interface Tap {
   /** JSON Pointer to the interface, such as "/devices/0/interfaces/1" */
   interface: string;
@@ -205,15 +214,25 @@ pub fn check_layout(
     })
 }
 
-/// Every interface and segment it names whose network holds one of its addresses: the lines
-/// of kind bus. `facts` is a drawnw document as plain values (from `parse`), a draft too.
-/// Addresses are read as `check` reads them (W-2, W-5).
+/// Every interface that belongs to a segment (drawnw spec.md §7), with its addresses there: the
+/// lines of kind bus. `facts` is a drawnw document as plain values (from `parse`), a draft too.
+/// Addresses are read as `check` reads them (W-2, W-5, W-8).
 #[wasm_bindgen(unchecked_return_type = "Tap[]")]
 pub fn taps(
     #[wasm_bindgen(unchecked_param_type = "unknown")] facts: JsValue,
 ) -> Result<JsValue, JsError> {
     let facts: serde_json::Value = serde_wasm_bindgen::from_value(facts).unwrap_or_default();
     to_js(&drawnw::model::facts::taps(&facts))
+}
+
+/// Which segment each interface with an address belongs to (drawnw spec.md §7): the one segment
+/// whose network holds its addresses, none when there is none or several. A draft too.
+#[wasm_bindgen(unchecked_return_type = "Membership[]")]
+pub fn memberships(
+    #[wasm_bindgen(unchecked_param_type = "unknown")] facts: JsValue,
+) -> Result<JsValue, JsError> {
+    let facts: serde_json::Value = serde_wasm_bindgen::from_value(facts).unwrap_or_default();
+    to_js(&drawnw::model::facts::memberships(&facts))
 }
 
 /// The host part (".1", "::1") of an interface address in a segment's network, or `undefined`

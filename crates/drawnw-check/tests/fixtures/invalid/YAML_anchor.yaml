@@ -1,6 +1,6 @@
 # expect: YAML, YAML
 # YAML: アンカー (&) とエイリアス (*) は使えない (spec ADR-0006)。同じ内容をそれぞれの場所に書く
-drawnw: "0.3.0"
+drawnw: "0.4.0"
 network: { id: test }
 devices:
   - id: sw01

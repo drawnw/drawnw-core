@@ -29,8 +29,8 @@ pub(crate) struct Schema {
     validator: Validator,
     /// The key holding the version (`drawnw`, `drawnwLayout`).
     version_key: &'static str,
-    /// The version line the schema accepts (`"0.3"`), from the pattern of the version
-    /// (`^0\.3\.(0|[1-9][0-9]*)$`: every `0.3.x`, README of the spec).
+    /// The version line the schema accepts (`"0.4"`), from the pattern of the version
+    /// (`^0\.4\.(0|[1-9][0-9]*)$`: every `0.4.x`, README of the spec).
     line: String,
     /// Pointers to a value whose `oneOf` failed, and the message saying what it should be.
     one_of: fn(&str) -> Option<Msg>,
@@ -133,7 +133,7 @@ pub(crate) fn validate(schema: &Schema, value: &Value, spans: &SpanMap, out: &mu
                 };
                 let actual = value.pointer(&ptr).map_or("null", json_type_of);
                 let msg = if ptr == version && matches!(actual, "integer" | "number") {
-                    // `drawnw: 0.3` without quotes is read as a number.
+                    // `drawnw: 0.4` without quotes is read as a number.
                     Msg::VersionNotString {
                         expected: format!("\"{}.0\"", schema.line),
                     }

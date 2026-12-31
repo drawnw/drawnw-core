@@ -1,0 +1,17 @@
+# expect: W-8, W-8
+# W-8 (チェッカー独自の警告): IF のアドレスが、どのセグメントの範囲にも入らない (どのセグメントにも属さない)
+# 読めないアドレス (W-2) とリンクローカルアドレス (W-3) には出さない
+drawnw: "0.4.0"
+network: { id: test }
+areas:
+  - { id: hq }
+devices:
+  - id: rt
+    area: hq
+    interfaces:
+      - { id: wan1, ipv4: 203.0.113.10/30 }   # W-8: WAN 側のネットワークはセグメントに書いていない
+      - { id: lan1, ipv4: 10.0.10.1/24, ipv6: 2001:db8:99::1 }  # W-8 (ipv6 だけ): lan の ipv6 は 2001:db8:10::/64。ipv4 は lan に属する
+      - { id: lan2, ipv4: 10.0.10.2 }          # 警告なし: lan に属する
+      - { id: port1 }                          # 警告なし: アドレスがない (どこにも属さない)
+segments:
+  - { id: lan, areas: [hq], ipv4: 10.0.10.0/24, ipv6: 2001:db8:10::/64 }

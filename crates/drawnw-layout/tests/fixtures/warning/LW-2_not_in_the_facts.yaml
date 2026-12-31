@@ -1,6 +1,6 @@
 # expect: LW-2, LW-2, LW-2
 # LW-2: drawnw ファイルにない機器・エリア・接続先不明の端点 (P-2: 無視される)
-drawnwLayout: "0.3.0"
+drawnwLayout: "0.4.0"
 source: network.drawnw.yaml
 kind: diagram
 title: T

@@ -1,6 +1,6 @@
 # expect: SCHEMA, SCHEMA
 # cell が 2 つの要素を指す、どの要素も指さない
-drawnwLayout: "0.3.0"
+drawnwLayout: "0.4.0"
 source: network.drawnw.yaml
 kind: diagram
 title: T

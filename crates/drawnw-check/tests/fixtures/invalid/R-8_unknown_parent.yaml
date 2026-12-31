@@ -1,7 +1,0 @@
-# expect: R-8
-# R-8: areas[].parent は areas[].id に存在しなければならない
-drawnw: "0.3.0"
-network: { id: test }
-areas:
-  - { id: hq }
-  - { id: hq-1f, parent: h }  # R-8: エリア h は存在しない (hq の書き間違い)

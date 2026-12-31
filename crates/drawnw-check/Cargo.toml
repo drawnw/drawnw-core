@@ -7,9 +7,9 @@ rust-version.workspace = true
 license.workspace = true
 
 [dependencies]
-drawnw-layout = { version = "0.3.2", path = "../drawnw-layout" }
-drawnw-model = { version = "0.3.2", path = "../drawnw-model" }
-drawnw-syntax = { version = "0.3.2", path = "../drawnw-syntax" }
+drawnw-layout = { version = "0.4.0", path = "../drawnw-layout" }
+drawnw-model = { version = "0.4.0", path = "../drawnw-model" }
+drawnw-syntax = { version = "0.4.0", path = "../drawnw-syntax" }
 jsonschema = { version = "0.66.0", default-features = false }
 serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1.0.157"

@@ -1,7 +1,7 @@
 # 宣言されていない IF ID・null の任意項目・wireless での IF 共用・L2 延伸セグメント・入れ子のエリア・接続先なし
 # 機器 a / b は interfaces を宣言しているので、宣言にない IF ID (radio0 など) は W-1 の警告になるがエラーにはならない
 # 解約済みの回線 c1 を carrier から参照しているので W-6 の警告も出る (警告はエラーではない)
-drawnw: "0.3.0"
+drawnw: "0.4.0"
 network: { id: test, name: ~ }
 areas:
   - { id: hq, name: HQ }
@@ -12,11 +12,11 @@ devices:
   - id: a
     area: hq-1f-rack1
     interfaces:
-      - { id: p1, segments: [stretched] }  # セグメントの areas にあるのは祖先の hq (R-7 を満たす)
+      - { id: p1 }  # アドレスがないので、どのセグメントにも属さない
   - id: b
     area: br
     interfaces:
-      - { id: p1, name: GigabitEthernet0/1, segments: [stretched] }
+      - { id: p1, name: GigabitEthernet0/1 }
 clouds:
   - { id: vpn, kind: vpn }
 circuits:

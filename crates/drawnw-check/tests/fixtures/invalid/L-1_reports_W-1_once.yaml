@@ -1,7 +1,7 @@
 # expect: L-1, W-1
 # 両端が同じ端点 (L-1) で、その IF が宣言にない名前のときは、W-1 を 1 件だけ報告する
 # 同じ端点を 2 回書いても、宣言にない IF の id は 1 つなので、同じ警告を 2 件出さないため
-drawnw: "0.3.0"
+drawnw: "0.4.0"
 network: { id: test }
 areas:
   - { id: hq, name: HQ }

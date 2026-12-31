@@ -82,14 +82,14 @@ fn without_the_facts_only_the_schema_is_checked() {
 #[test]
 fn messages_say_what_to_write() {
     let src = "drawnwLayout: 0.3\nsource: n.yaml\nkind: diagram\ntitle: T\nlayout:\n  - { device: d, row: 0, column: 0 }\n  - { device: d, row: 0, column: 1 }\n";
-    let msgs: Vec<String> = check_layout(src, Some("drawnw: \"0.3.0\"\nnetwork: { id: n }\n"))
+    let msgs: Vec<String> = check_layout(src, Some("drawnw: \"0.4.0\"\nnetwork: { id: n }\n"))
         .to_rendered(Lang::Ja)
         .into_iter()
         .map(|d| format!("{} {} {}", d.rule, d.pointer, d.message))
         .collect();
     assert_eq!(msgs.len(), 3, "{msgs:#?}");
     assert!(
-        msgs[0].starts_with("SCHEMA /drawnwLayout ") && msgs[0].contains("\"0.3.0\""),
+        msgs[0].starts_with("SCHEMA /drawnwLayout ") && msgs[0].contains("\"0.4.0\""),
         "{}",
         msgs[0]
     );
@@ -107,8 +107,8 @@ fn messages_say_what_to_write() {
         "drawnwLayout: \"0.2.1\"\nsource: n\nkind: bus\ntitle: T\n",
         None,
     );
-    assert!(old.to_rendered(Lang::Ja)[0].message.contains("0.3 の版"));
-    let cell = check_layout("drawnwLayout: \"0.3.0\"\nsource: n\nkind: bus\ntitle: T\nlayout:\n  - { row: 0, column: 0 }\n", None);
+    assert!(old.to_rendered(Lang::Ja)[0].message.contains("0.4 の版"));
+    let cell = check_layout("drawnwLayout: \"0.4.0\"\nsource: n\nkind: bus\ntitle: T\nlayout:\n  - { row: 0, column: 0 }\n", None);
     assert!(cell.to_rendered(Lang::En)[0]
         .message
         .contains("exactly one element"));

@@ -30,8 +30,6 @@ pub mod rule {
     pub const R4: &str = "R-4";
     pub const R5: &str = "R-5";
     pub const R6: &str = "R-6";
-    pub const R7: &str = "R-7";
-    pub const R8: &str = "R-8";
     pub const L1: &str = "L-1";
     pub const L2: &str = "L-2";
     pub const L3: &str = "L-3";
@@ -52,12 +50,15 @@ pub mod rule {
     pub const W3: &str = "W-3";
     /// Warning: a segment address has host bits set (it should be the network address).
     pub const W4: &str = "W-4";
-    /// Warning: an interface address lies outside every addressed segment the interface belongs to.
+    /// Warning: an interface's addresses are in several segments' networks, so it belongs to none
+    /// (spec.md §7 M-3). Until 0.3.x, W-5 was an address outside the segments the interface listed.
     pub const W5: &str = "W-5";
     /// Warning: a link references a decommissioned circuit.
     pub const W6: &str = "W-6";
     /// Warning: a cable connects two interfaces of the same device.
     pub const W7: &str = "W-7";
+    /// Warning: an interface address is in no segment's network (it belongs to no segment).
+    pub const W8: &str = "W-8";
     /// Warning (drawnw-layout file): a second cell of the same element (layout spec P-1).
     pub const LW1: &str = drawnw_layout::matching::LW1;
     /// Warning (drawnw-layout file): a cell of an element the drawnw file does not have (layout spec P-2).

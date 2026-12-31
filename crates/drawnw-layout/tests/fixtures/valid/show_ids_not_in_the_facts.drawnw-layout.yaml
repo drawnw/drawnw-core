@@ -1,5 +1,5 @@
 # show の中の存在しない ID は警告しない (S-6)
-drawnwLayout: "0.3.0"
+drawnwLayout: "0.4.0"
 source: network.drawnw.yaml
 kind: diagram
 title: T

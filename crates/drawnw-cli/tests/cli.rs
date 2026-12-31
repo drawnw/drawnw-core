@@ -107,7 +107,7 @@ fn view_folder(name: &str, view: &str, with_facts: bool) -> PathBuf {
     dir.join("v.drawnw-layout.yaml")
 }
 
-const VIEW: &str = "drawnwLayout: \"0.3.0\"\nsource: network.drawnw.yaml\nkind: diagram\ntitle: T\nlayout:\n  - { device: hq-rt01, row: 0, column: 0 }\n  - { device: hq-rt99, row: 0, column: 1 }\n";
+const VIEW: &str = "drawnwLayout: \"0.4.0\"\nsource: network.drawnw.yaml\nkind: diagram\ntitle: T\nlayout:\n  - { device: hq-rt01, row: 0, column: 0 }\n  - { device: hq-rt99, row: 0, column: 1 }\n";
 
 #[test]
 fn views_are_matched_with_their_source() {

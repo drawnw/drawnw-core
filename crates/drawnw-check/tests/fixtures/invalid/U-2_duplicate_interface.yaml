@@ -1,6 +1,6 @@
 # expect: U-2
 # U-2: IF の id は、同じ機器の中で一意でなければならない
-drawnw: "0.3.0"
+drawnw: "0.4.0"
 network: { id: test }
 areas:
   - { id: hq, name: HQ }

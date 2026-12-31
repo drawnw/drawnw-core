@@ -1,7 +1,7 @@
 # expect: W-6
 # W-6 (チェッカー独自の警告): 解約済み (status: decommissioned) の回線を link から参照しない
 # links は現在ある物理的な接続を記録し、解約済みの回線は履歴として残すもの (ADR-0001 §1) なので矛盾する
-drawnw: "0.3.0"
+drawnw: "0.4.0"
 network: { id: test }
 areas:
   - { id: hq, name: HQ }

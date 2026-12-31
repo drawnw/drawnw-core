@@ -1,5 +1,5 @@
 # expect: SCHEMA
 # title がない
-drawnwLayout: "0.3.0"
+drawnwLayout: "0.4.0"
 source: network.drawnw.yaml
 kind: diagram
