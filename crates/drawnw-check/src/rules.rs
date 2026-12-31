@@ -1,8 +1,10 @@
 //! Semantic constraints from `docs/spec.md`, plus the checker's own warnings (`W-*`).
 //!
 //! Policy: when a reference is broken (R-*), rules that depend on the referenced
-//! element (R-7, P-1, P-2, W-5, W-7) skip silently so one mistake does not cascade.
-//! The same goes for an area hierarchy that is broken (R-8) or loops (A-1): R-7 needs it.
+//! element (P-1, P-2, W-7) skip silently so one mistake does not cascade.
+//!
+//! Which segment an interface belongs to is read from its addresses by drawnw-model (spec.md §7),
+//! as drawing reads it: W-5 (several candidates) and W-8 (none) come from there.
 
 use std::collections::HashMap;
 
@@ -57,24 +59,6 @@ fn index_ids<'d>(
     map
 }
 
-/// The area at `start` followed by all its ancestors (spec.md §6), or `None` when the
-/// chain is broken by an unknown parent (R-8) or loops (A-1).
-fn lineage<'d>(doc: &'d Doc, areas: &HashMap<&str, usize>, start: usize) -> Option<Vec<&'d str>> {
-    let mut out = Vec::new();
-    let mut i = start;
-    loop {
-        let area = &doc.areas[i];
-        out.push(area.id.as_str());
-        if out.len() > doc.areas.len() {
-            return None;
-        }
-        match &area.parent {
-            None => return Some(out),
-            Some(p) => i = *areas.get(p.as_str())?,
-        }
-    }
-}
-
 /// A-1: reports each loop of `parent` once, at its member with the smallest index.
 fn check_area_cycles(ctx: &mut Ctx, doc: &Doc, areas: &HashMap<&str, usize>) {
     const UNSEEN: u8 = 0;
@@ -121,7 +105,8 @@ fn check_area_cycles(ctx: &mut Ctx, doc: &Doc, areas: &HashMap<&str, usize>) {
     }
 }
 
-pub fn check(doc: &Doc, spans: &SpanMap) -> Vec<Diagnostic> {
+/// `facts`: the document as read (the same as `doc`), for what drawnw-model reads from it.
+pub fn check(doc: &Doc, facts: &serde_json::Value, spans: &SpanMap) -> Vec<Diagnostic> {
     let mut ctx = Ctx {
         spans,
         out: Vec::new(),
@@ -141,7 +126,7 @@ pub fn check(doc: &Doc, spans: &SpanMap) -> Vec<Diagnostic> {
         Kind::Circuits,
         doc.circuits.iter().map(|c| c.id.as_str()),
     );
-    let segments = index_ids(
+    index_ids(
         ctx,
         Kind::Segments,
         doc.segments.iter().map(|s| s.id.as_str()),
@@ -165,10 +150,7 @@ pub fn check(doc: &Doc, spans: &SpanMap) -> Vec<Diagnostic> {
     check_area_cycles(ctx, doc, &areas);
 
     // ---- segments: R-2, W-2, W-4 ----
-    // Network of each segment per family ([ipv4, ipv6]), used by W-5.
-    let mut seg_nets: Vec<[Option<Cidr>; 2]> = Vec::with_capacity(doc.segments.len());
     for (si, seg) in doc.segments.iter().enumerate() {
-        let mut nets = [None, None];
         for (fi, field, value) in [(0, "ipv4", &seg.ipv4), (1, "ipv6", &seg.ipv6)] {
             let Some(value) = value else { continue };
             let ptr = format!("/segments/{si}/{field}");
@@ -193,11 +175,9 @@ pub fn check(doc: &Doc, spans: &SpanMap) -> Vec<Diagnostic> {
                             },
                         );
                     }
-                    nets[fi] = Some(net);
                 }
             }
         }
-        seg_nets.push(nets);
         for (j, area) in seg.areas.iter().enumerate() {
             if !areas.contains_key(area.as_str()) {
                 ctx.emit(
@@ -212,26 +192,20 @@ pub fn check(doc: &Doc, spans: &SpanMap) -> Vec<Diagnostic> {
         }
     }
 
-    // ---- devices: R-1, U-2, R-3, R-7, W-2, W-3, W-5 ----
+    // ---- devices: R-1, U-2, W-2, W-3, W-5, W-8 ----
     // Interface ID → index, per device. Built for U-2 and reused by W-1.
     let mut iface_ids: Vec<HashMap<&str, usize>> = Vec::with_capacity(doc.devices.len());
     for (di, dev) in doc.devices.iter().enumerate() {
-        // The device's area and its ancestors, for R-7. None when the area is unknown (R-1)
-        // or its hierarchy is broken (R-8 / A-1).
-        let area_lineage = match areas.get(dev.area.as_str()) {
-            Some(&a) => lineage(doc, &areas, a),
-            None => {
-                ctx.emit(
-                    rule::R1,
-                    format!("/devices/{di}/area"),
-                    Msg::UnknownRef {
-                        kind: Kind::Areas,
-                        id: dev.area.clone(),
-                    },
-                );
-                None
-            }
-        };
+        if !areas.contains_key(dev.area.as_str()) {
+            ctx.emit(
+                rule::R1,
+                format!("/devices/{di}/area"),
+                Msg::UnknownRef {
+                    kind: Kind::Areas,
+                    id: dev.area.clone(),
+                },
+            );
+        }
         let mut ids: HashMap<&str, usize> = HashMap::new();
         for (ii, iface) in dev.interfaces.iter().enumerate() {
             if let Some(&first_index) = ids.get(iface.id.as_str()) {
@@ -247,19 +221,8 @@ pub fn check(doc: &Doc, spans: &SpanMap) -> Vec<Diagnostic> {
             } else {
                 ids.insert(&iface.id, ii);
             }
-            // The interface's segments for W-5, looked up once for both families and only
-            // when there is an address. None when one is unknown (R-3): the address may
-            // belong to it, so W-5 is skipped.
-            let iface_segs: Option<Vec<(&str, usize)>> =
-                if iface.ipv4.is_some() || iface.ipv6.is_some() {
-                    iface
-                        .segments
-                        .iter()
-                        .map(|id| Some((id.as_str(), *segments.get(id.as_str())?)))
-                        .collect()
-                } else {
-                    None
-                };
+            // The segments whose network holds one of its addresses (spec.md §7): more than one, W-5.
+            let mut candidates: Vec<String> = Vec::new();
             for (fi, field, value) in [(0, "ipv4", &iface.ipv4), (1, "ipv6", &iface.ipv6)] {
                 let Some(value) = value else { continue };
                 let ptr = format!("/devices/{di}/interfaces/{ii}/{field}");
@@ -286,58 +249,33 @@ pub fn check(doc: &Doc, spans: &SpanMap) -> Vec<Diagnostic> {
                     );
                     continue;
                 }
-                // W-5: only segments that record an address of this family take part.
-                let Some(iface_segs) = &iface_segs else {
-                    continue;
-                };
-                let nets: Vec<(&str, Cidr)> = iface_segs
-                    .iter()
-                    .filter_map(|&(id, s)| Some((id, seg_nets[s][fi]?)))
-                    .collect();
-                if !nets.is_empty() && !nets.iter().any(|(_, n)| n.contains(addr)) {
+                // W-8: an address in no segment's network (W-2 and W-3 above are not repeated).
+                let found = drawnw_model::facts::candidates(facts, value, fi == 1);
+                if found.is_empty() {
                     ctx.warn(
-                        rule::W5,
+                        rule::W8,
                         ptr,
-                        Msg::AddressOutsideSegments {
+                        Msg::AddressInNoSegment {
                             address: value.clone(),
-                            segments: nets
-                                .iter()
-                                .map(|(id, n)| format!("{id}: {n}"))
-                                .collect::<Vec<_>>()
-                                .join(", "),
                         },
                     );
                 }
-            }
-            for (j, seg_id) in iface.segments.iter().enumerate() {
-                let ptr = format!("/devices/{di}/interfaces/{ii}/segments/{j}");
-                match segments.get(seg_id.as_str()) {
-                    None => ctx.emit(
-                        rule::R3,
-                        ptr,
-                        Msg::UnknownRef {
-                            kind: Kind::Segments,
-                            id: seg_id.clone(),
-                        },
-                    ),
-                    Some(&s) => {
-                        let Some(lineage) = &area_lineage else {
-                            continue;
-                        };
-                        let seg_areas = &doc.segments[s].areas;
-                        if !seg_areas.iter().any(|a| lineage.contains(&a.as_str())) {
-                            ctx.emit(
-                                rule::R7,
-                                ptr,
-                                Msg::SegmentAreaMismatch {
-                                    device: dev.id.clone(),
-                                    area: dev.area.clone(),
-                                    segment: seg_id.clone(),
-                                },
-                            );
-                        }
+                for id in found {
+                    if !candidates.contains(&id) {
+                        candidates.push(id);
                     }
                 }
+            }
+            // W-5: its addresses are in several segments' networks, so it belongs to none (M-3).
+            if candidates.len() > 1 {
+                ctx.warn(
+                    rule::W5,
+                    format!("/devices/{di}/interfaces/{ii}"),
+                    Msg::AmbiguousSegment {
+                        interface: iface.id.clone(),
+                        segments: candidates.join(", "),
+                    },
+                );
             }
         }
         iface_ids.push(ids);

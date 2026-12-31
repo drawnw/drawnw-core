@@ -1,7 +1,7 @@
 # expect: L-5, F-2
 # L-5: 接続先なしの端点は cable でのみ使える (carrier では使えない)
 # carrier の speed は F-2 で報告済みなので、F-3 は重ねて報告しない
-drawnw: "0.3.0"
+drawnw: "0.4.0"
 network: { id: test }
 areas:
   - { id: hq }

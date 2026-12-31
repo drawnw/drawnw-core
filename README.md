@@ -12,7 +12,7 @@ drawnw を扱うツールや各言語の SDK は、ここの実装をバイン�
   書き換えた値の文字だけを変え、それ以外のコメント・空行・並び順・書式は残す
 - **drawnw-layout**: drawnw-layout ファイル (ビュー) のスキーマ・書き方・事実との照合。
   検査 (`check_layout`) はスキーマ (`layout/drawnw-layout.schema.yaml`) と、drawnw ファイルとの照合 (`LW-*`) を行う
-- **drawnw-model**: 事実の読み方 (ID の索引、IP アドレスとネットワーク)。検査と図 (BUS図の接続線) が同じ読み方をするよう、ここにまとめる
+- **drawnw-model**: 事実の読み方 (ID の索引、IP アドレスとネットワーク、IF のセグメントへの所属)。検査と図 (BUS図の接続線・色の領域) が同じ読み方をするよう、ここにまとめる
 
 旧リポジトリ名は `drawnw-checker` (GitHub 上の旧 URL はこのリポジトリへリダイレクトされる)。
 
@@ -61,8 +61,8 @@ error[R-1]: "osaka" は areas[].id に存在しません
   (両端とも不明・なしの cable は L-1 ではなく L-5。wireless に書いた場合も L-3 ではなく L-5)
 - L-4 は両端ともクラウドの場合に報告する (unknown / none を含む場合は L-5 のみ)
 - F-3 は `cable` の link のみ対象 (他の type の `speed` は F-2 で報告済み)
-- 参照が壊れている場合 (R-1 / R-4 など)、それに依存する R-7 / P-1 などは報告しない
-- R-7 は機器の area から `parent` をたどった祖先も含めて判定する。祖先の途中に存在しない parent (R-8) や循環 (A-1) がある機器は、R-7 を報告しない
+- 参照が壊れている場合 (R-1 / R-4 など)、それに依存する P-1 などは報告しない
+- R-3・R-7 (IF の `segments` の参照とエリアの条件) は drawnw 0.4.0 でなくなった。IF のセグメントへの所属は、アドレスから計算する (spec.md §7)
 - A-1 は循環 1 つにつき 1 件、循環に含まれる area のうち最初に書かれたものの `parent` に報告する。循環に入り込むだけの area は報告しない
 - P-1 は同じ link 内の重複を数えない (L-1 で報告済み)。IF の id は完全一致で比較する
 - P-2 / R-6 は `carrier` の link のみ対象 (他の type の `circuit` は F-1 で報告済み)
@@ -75,9 +75,10 @@ error[R-1]: "osaka" は areas[].id に存在しません
 | W-2 | IF / セグメントの `ipv4` / `ipv6` が CIDR 形式 (`アドレス/プレフィックス長`) として正しくない。欄と異なる種類のアドレスも含む。IF ではプレフィックス長を省略してアドレスだけを書いてもよい (セグメントは省略不可) |
 | W-3 | IF の `ipv6` に IPv6 リンクローカルアドレス (fe80::/10) が書かれている (reference.md: 書かない)。ゾーン ID 付き (`fe80::1%eth0/64`、`fe80::1%eth0`) も W-2 ではなくこちらで報告する |
 | W-4 | セグメントの `ipv4` / `ipv6` にホスト部がある (`10.0.10.1/24` など。ネットワークアドレスを書く欄) |
-| W-5 | IF のアドレスが、所属セグメントのアドレス範囲のどれにも含まれない。所属セグメントに同じ種類のアドレスが書かれている場合のみ判定 |
+| W-5 | IF のアドレスが複数のセグメントの範囲内にあるため、どのセグメントにも属さない (spec.md §7 の M-3。同じネットワークのセグメントが複数ある、範囲が重なる、`ipv4` と `ipv6` が別のセグメントの範囲内にある)。報告は IF に付ける。**0.3.x までの W-5 (IF の `segments` の範囲外) とは別の意味** |
 | W-6 | link が解約済み (`status: decommissioned`) の回線を参照している |
 | W-7 | cable が同じ機器の異なる IF 同士を結んでいる (同じ IF 同士は L-1) |
+| W-8 | IF のアドレスが、どのセグメントの範囲にも入らない (その IF はどのセグメントにも属さない)。読めないアドレス (W-2) とリンクローカルアドレス (W-3) には出さない |
 
 ## ビュー (drawnw-layout ファイル) の検査
 
@@ -138,7 +139,8 @@ import { check } from "@drawnw/core";
 | `parse(src, lang?)` | YAML として読み、JSON 値を返す。スキーマは検証しないので、違反を含む内容もそのまま返る。`{ ok, value, hasComments, diagnostics }` (YAML として読めなければ `ok: false`、`value: null`) |
 | `applyEdits(src, edits, lang?)` | `edits` を順に適用した文字列と値を返す。`{ ok, src, value, diagnostics }`。drawnw ファイルにも drawnw-layout ファイルにも使える (中身で見分ける)。下記 |
 | `checkLayout(src, facts?, lang?)` | drawnw-layout ファイルを検査する。`facts` (drawnw ファイルの文字列) を渡すと事実と照合する (`LW-*`)。戻り値は `check` と同じ |
-| `taps(facts)` | BUS図の接続線 (layout の spec §4 bus の B-4) を返す: IF と、その IF が `segments` に書いたセグメントの組のうち、IF のアドレスがセグメントの範囲内にあるもの。`[{ interface, segment, addresses }]` (`interface` は IF の JSON Pointer、`addresses` は範囲内のアドレスのホスト部 (H-1〜H-3) を `ipv4`・`ipv6` の順に)。`facts` は `parse` の値。スキーマ違反を含む下書きでも、読めるところだけで判定する |
+| `memberships(facts)` | アドレスを書いた IF ごとに、属するセグメントを返す (spec.md §7)。`[{ interface, segment?, candidates }]` (`segment` は候補がちょうど 1 つのときだけ、`candidates` は範囲内のセグメント)。`facts` は `parse` の値。スキーマ違反を含む下書きでも、読めるところだけで判定する |
+| `taps(facts)` | BUS図の接続線 (layout の spec §4 bus の B-4) を返す: セグメントに属する IF (`memberships` で決まったもの) と、そのセグメント。`[{ interface, segment, addresses }]` (`interface` は IF の JSON Pointer、`addresses` は範囲内のアドレスのホスト部 (H-1〜H-3) を `ipv4`・`ipv6` の順に)。`facts` は `parse` の値。スキーマ違反を含む下書きでも、読めるところだけで判定する |
 | `hostPart(address, network, family)` | IF のアドレス `address` の、ネットワーク `network` の中でのホスト部 (`.1`、`::1`)。範囲内になければ (どちらかが読めなければ) `undefined`。`family` は `"ipv4"` か `"ipv6"` |
 | `schema()` | 埋め込みのスキーマ (JSON) |
 | `layoutSchema()` | 埋め込みの drawnw-layout のスキーマ (JSON) |
@@ -163,8 +165,8 @@ import { check } from "@drawnw/core";
   `diagnostics` にルール ID `EDIT` で何番目の edit か)。YAML として読めない文字列も同じく `ok: false` (ルール ID `YAML`)
 - 正しいかどうかは判定しない。スキーマ違反を含む文書も書き換えられる。判定は `check` で行う
 
-`taps` と `hostPart` は、アドレスを `check` と同じに読む (W-2 で正しくないとする値は読めない、W-5 と同じ範囲の判定)。
-そのため、`check` が W-5 (範囲外) を出す IF からは線が出ず、出さない IF からは線が出る。
+`memberships`・`taps`・`hostPart` は、アドレスを `check` と同じに読む (W-2 で正しくないとする値は読めない、W-5・W-8 と同じ範囲の判定)。
+そのため、`check` が W-5 (決まらない) や W-8 (範囲に入らない) を出す IF からは線が出ず、どのセグメントにも属さない。
 
 TypeScript の型:
 
@@ -245,7 +247,7 @@ $ wasmtime run --dir . target/wasm32-wasip1/wasm-release/drawnw-check.wasm netwo
 | クレート | 内容 |
 |---|---|
 | `crates/drawnw-syntax` | YAML の読み込み。YAML 1.2 core schema で値を作り、JSON Pointer → 位置の対応表を持つ。I/O を持たない |
-| `crates/drawnw-model` | 事実の読み方 (ID の索引、IP アドレスとネットワーク、BUS図の接続線)。スキーマ違反を含む下書きからでも読める。I/O を持たない |
+| `crates/drawnw-model` | 事実の読み方 (ID の索引、IP アドレスとネットワーク、IF のセグメントへの所属、BUS図の接続線)。スキーマ違反を含む下書きからでも読める。I/O を持たない |
 | `crates/drawnw-check` | 検査本体 (スキーマ・整合性チェック・警告・メッセージ)。I/O を持たない (`check(&str) -> Report`) |
 | `crates/drawnw-edit` | 文字列の書き換え (`applyEdits`)。コメントと書式を残す。形式を知らず、書き方 (`Shape`) は呼ぶ側が渡す (drawnw ファイルの書き方だけはここにある)。I/O を持たない |
 | `crates/drawnw-layout` | drawnw-layout ファイルのスキーマ (埋め込み)・書き方・事実との照合。syntax・model・edit だけに依存し、検査本体には依存しない (後でリポジトリを分けられるように)。文言は `drawnw-check` にある |

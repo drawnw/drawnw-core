@@ -1,6 +1,6 @@
 # expect: F-1, F-1
 # F-1: carrier では circuit が必須。省略した場合と null を明示した場合の両方を違反として報告する
-drawnw: "0.3.0"
+drawnw: "0.4.0"
 network: { id: test }
 areas:
   - { id: hq, name: HQ }

@@ -205,11 +205,11 @@ export interface Interface {
    */
   id: string;
   /**
-   * IPv4アドレス
+   * IPv4アドレス。このアドレスを範囲に持つセグメントに属する (spec.md §7)
    */
   ipv4?: string | null;
   /**
-   * IPv6アドレス (自動で付くリンクローカルアドレスは書かない)
+   * IPv6アドレス (自動で付くリンクローカルアドレスは書かない)。このアドレスを範囲に持つセグメントに属する (spec.md §7)
    */
   ipv6?: string | null;
   /**
@@ -224,10 +224,6 @@ export interface Interface {
    * インターフェース名
    */
   name?: string | null;
-  /**
-   * 所属セグメントIDの一覧 (segments を参照。複数の VLAN を流すトランクポートは複数書く)
-   */
-  segments?: string[];
 }
 /**
  * 機器間・機器-クラウド間の接続。type が接続の意味を決める。

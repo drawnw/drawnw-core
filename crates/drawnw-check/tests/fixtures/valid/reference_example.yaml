@@ -1,5 +1,5 @@
 # 仕様 (drawnw/spec の docs/reference.md) の例がそのまま通ること
-drawnw: "0.3.0"
+drawnw: "0.4.0"
 network:
   id: sample
   name: サンプル社ネットワーク
@@ -25,33 +25,26 @@ devices:
         ipv4: 203.0.113.10/30
       - id: lan1
         ipv4: 10.0.10.1/24
-        segments: [hq-staff]
   - id: hq-core01
     area: hq-1f
     role: l3switch
     interfaces:
       - id: port1
-        segments: [hq-staff]
       - id: port47
         lag: lag1
-        segments: [hq-staff, hq-guest]
       - id: port48
         lag: lag1
-        segments: [hq-staff, hq-guest]
       - id: vlan10
         ipv4: 10.0.10.2/24
         mgmt: true
-        segments: [hq-staff]
   - id: hq-floor01
     area: hq-3f
     role: l2switch
     interfaces:
       - id: port1
         lag: lag1
-        segments: [hq-staff, hq-guest]
       - id: port2
         lag: lag1
-        segments: [hq-staff, hq-guest]
   - id: br-rt01
     area: br01
     role: router

@@ -1,7 +1,7 @@
 # expect: U-1, U-1, U-1, U-1, U-1
 # U-1: areas / devices / clouds / circuits / segments の id は、それぞれの種類の中で一意でなければならない
 # 5 種類それぞれで 1 件ずつ報告する
-drawnw: "0.3.0"
+drawnw: "0.4.0"
 network: { id: test }
 areas:
   - { id: hq, name: HQ }

@@ -110,7 +110,7 @@ pub enum Msg {
     VersionNotString {
         expected: String,
     },
-    /// A version outside the line the schema accepts (`line` is like `0.3`).
+    /// A version outside the line the schema accepts (`line` is like `0.4`).
     UnsupportedVersion {
         line: String,
     },
@@ -159,11 +159,6 @@ pub enum Msg {
     UnknownRef {
         kind: Kind,
         id: String,
-    },
-    SegmentAreaMismatch {
-        device: String,
-        area: String,
-        segment: String,
     },
     /// A-1: following `parent` from `area` comes back to it. `cycle` is preformatted (`a → b → a`).
     AreaCycle {
@@ -220,10 +215,15 @@ pub enum Msg {
         value: String,
         network: String,
     },
-    AddressOutsideSegments {
-        address: String,
-        /// Preformatted list such as `hq-staff: 10.0.10.0/24`.
+    /// W-5: an interface whose addresses are in several segments' networks belongs to none.
+    AmbiguousSegment {
+        interface: String,
+        /// Preformatted list such as `tokyo-lan, osaka-lan`.
         segments: String,
+    },
+    /// W-8: an interface address in no segment's network.
+    AddressInNoSegment {
+        address: String,
     },
     DecommissionedCircuit {
         circuit: String,
@@ -453,14 +453,6 @@ impl Msg {
             (UnknownRef { kind, id }, En) => {
                 write!(s, "\"{id}\" is not defined in {}[].id", kind.key())
             }
-            (SegmentAreaMismatch { device, area, segment }, Ja) => write!(
-                s,
-                "機器 \"{device}\" のエリア \"{area}\" もその祖先も、セグメント \"{segment}\" の areas に含まれていません"
-            ),
-            (SegmentAreaMismatch { device, area, segment }, En) => write!(
-                s,
-                "neither area \"{area}\" of device \"{device}\" nor any of its ancestors is listed in areas of segment \"{segment}\""
-            ),
             (AreaCycle { area, cycle }, Ja) => write!(
                 s,
                 "エリア \"{area}\" の parent をたどると自分自身に戻ります ({cycle})"
@@ -599,13 +591,21 @@ impl Msg {
                 s,
                 "segment address \"{value}\" has host bits set (did you mean the network address \"{network}\"?)"
             ),
-            (AddressOutsideSegments { address, segments }, Ja) => write!(
+            (AmbiguousSegment { interface, segments }, Ja) => write!(
                 s,
-                "アドレス \"{address}\" は、所属セグメントのアドレス範囲 ({segments}) のどれにも含まれません"
+                "IF \"{interface}\" のアドレスが複数のセグメント ({segments}) の範囲内にあるため、どのセグメントにも属しません"
             ),
-            (AddressOutsideSegments { address, segments }, En) => write!(
+            (AmbiguousSegment { interface, segments }, En) => write!(
                 s,
-                "address \"{address}\" is not within any of the interface's segments ({segments})"
+                "the addresses of interface \"{interface}\" are in more than one segment ({segments}), so it belongs to none"
+            ),
+            (AddressInNoSegment { address }, Ja) => write!(
+                s,
+                "アドレス \"{address}\" は、どのセグメントの範囲にも入りません (セグメントにこのネットワークの ipv4 / ipv6 を書くと、そのセグメントに属します)"
+            ),
+            (AddressInNoSegment { address }, En) => write!(
+                s,
+                "address \"{address}\" is in no segment's network (write the network as a segment's ipv4 / ipv6 for the interface to belong to it)"
             ),
             (DecommissionedCircuit { circuit }, Ja) => write!(
                 s,

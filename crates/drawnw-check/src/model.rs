@@ -40,8 +40,6 @@ pub struct Interface {
     pub id: String,
     pub ipv4: Option<String>,
     pub ipv6: Option<String>,
-    #[serde(default)]
-    pub segments: Vec<String>,
 }
 
 #[derive(Debug, Deserialize)]

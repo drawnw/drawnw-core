@@ -1,6 +1,6 @@
-//! Whether an interface's address is in a segment's network, and its host part there
-//! (layout/spec.md §4 bus: B-4, H-1〜H-3). The checker's W-2 and W-5 read addresses the same way,
-//! so a line to a bus is drawn exactly when the address is not reported as outside the segment.
+//! Whether an interface's address is in a segment's network (drawnw spec.md §7), and its host part
+//! there (layout/spec.md §4 bus: H-1〜H-3). The membership of interfaces, the lines of kind bus and
+//! the checker's W-2, W-5 and W-8 all read addresses this way, so they agree.
 
 use std::net::IpAddr;
 

@@ -1,6 +1,6 @@
 # expect: L-2
 # L-2: cable の端点は機器の IF (または接続先不明) に限られ、クラウドは使えない
-drawnw: "0.3.0"
+drawnw: "0.4.0"
 network: { id: test }
 areas:
   - { id: hq, name: HQ }

@@ -1,6 +1,6 @@
 # expect: LW-1
 # LW-1: 同じ機器の 2 つ目の cell (P-1: 先のものを使う)
-drawnwLayout: "0.3.0"
+drawnwLayout: "0.4.0"
 source: network.drawnw.yaml
 kind: diagram
 title: T

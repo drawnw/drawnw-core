@@ -1,6 +1,6 @@
 # expect: L-1
 # L-1: 2 つの端点が同じ機器の同じ IF であってはならない
-drawnw: "0.3.0"
+drawnw: "0.4.0"
 network: { id: test }
 areas:
   - { id: hq, name: HQ }

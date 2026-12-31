@@ -1,7 +1,7 @@
 # expect: W-1
 # W-1 (チェッカー独自の警告): interfaces を宣言している機器で、端点の interface が宣言にない名前なら警告する
 # 仕様では宣言は不要なのでエラーにはしない。宣言している機器では、表記の揺れや書き間違いの可能性が高いため注意を促す
-drawnw: "0.3.0"
+drawnw: "0.4.0"
 network: { id: test }
 areas:
   - { id: hq, name: HQ }

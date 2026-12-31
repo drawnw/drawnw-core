@@ -1,7 +1,7 @@
 # expect: L-1
 # L-1: 2 つの端点が同じクラウドであってはならない
 # 両端がクラウドなので carrier の「片側は機器の IF」(L-5) も満たさないが、1 つの誤りを二重に報告しないよう L-1 だけを出す
-drawnw: "0.3.0"
+drawnw: "0.4.0"
 network: { id: test }
 clouds:
   - { id: inet, name: Internet }

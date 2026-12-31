@@ -42,25 +42,9 @@ static ENDPOINT: Shape = Shape {
     children: &[],
 };
 static INTERFACE: Shape = Shape {
-    order: &[
-        "id",
-        "name",
-        "ipv4",
-        "ipv6",
-        "lag",
-        "mgmt",
-        "segments",
-        "description",
-    ],
+    order: &["id", "name", "ipv4", "ipv6", "lag", "mgmt", "description"],
     quoted: &[],
-    children: &[(
-        "segments",
-        Child::Seq {
-            items: &NONE,
-            flow: true,
-            flow_items: false,
-        },
-    )],
+    children: &[],
 };
 static NETWORK: Shape = Shape {
     order: &["id", "name", "description"],
@@ -520,12 +504,12 @@ mod tests {
     fn devices_are_written_in_the_reference_layout() {
         let v = json!({
             "role": "router", "id": "r1", "area": "hq",
-            "interfaces": [{"segments": ["a", "b"], "id": "ge0"}]
+            "interfaces": [{"ipv4": "10.0.0.1/24", "id": "ge0"}]
         });
         let lines = item_lines(&v, &DEVICE, false, 2);
         assert_eq!(
             lines.join("\n"),
-            "  - id: r1\n    area: hq\n    role: router\n    interfaces:\n      - id: ge0\n        segments: [ a, b ]"
+            "  - id: r1\n    area: hq\n    role: router\n    interfaces:\n      - id: ge0\n        ipv4: 10.0.0.1/24"
         );
     }
 

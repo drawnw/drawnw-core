@@ -1,6 +1,6 @@
 # expect: R-1
 # R-1: devices[].area は areas[].id に存在しなければならない
-drawnw: "0.3.0"
+drawnw: "0.4.0"
 network: { id: test }
 areas:
   - { id: hq, name: HQ }

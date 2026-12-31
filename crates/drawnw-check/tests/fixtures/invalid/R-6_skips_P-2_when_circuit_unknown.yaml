@@ -1,7 +1,7 @@
 # expect: R-6, R-6
 # 存在しない回線を参照する link は R-6 だけを報告し、P-2 (回線の重複参照) は報告しない
 # 回線 ID の書き間違いは 1 つの誤りなので、P-2 まで連鎖させないため
-drawnw: "0.3.0"
+drawnw: "0.4.0"
 network: { id: test }
 areas:
   - { id: hq, name: HQ }

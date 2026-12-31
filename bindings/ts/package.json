@@ -1,6 +1,6 @@
 {
   "name": "@drawnw/core",
-  "version": "0.3.2",
+  "version": "0.4.0",
   "description": "Reading and checking drawnw files (WebAssembly build of drawnw-core)",
   "keywords": [
     "drawnw",

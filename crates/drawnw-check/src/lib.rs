@@ -37,8 +37,8 @@ pub fn check(src: &str) -> Report {
         return finish(diagnostics);
     }
 
-    match serde_json::from_value::<model::Doc>(loaded.value) {
-        Ok(doc) => finish(rules::check(&doc, &loaded.spans)),
+    match serde_json::from_value::<model::Doc>(loaded.value.clone()) {
+        Ok(doc) => finish(rules::check(&doc, &loaded.value, &loaded.spans)),
         Err(e) => finish(vec![Diagnostic::error(
             rule::SCHEMA,
             "",
